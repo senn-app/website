@@ -53,7 +53,7 @@ ${madeUp || !url ? '<meta name="robots" content="noindex">' : `<link rel="canoni
 <meta property="og:image" content="${settings.site}/logo/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The logo of Senn. Below it: You deploy the &quot;herd&quot;. Senn looks after it.">` : ''}`}
+<meta property="og:image:alt" content="The logo of Senn. Below it: A free checkup for your Linux server.">` : ''}`}
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/logo/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">

@@ -8,7 +8,7 @@ import { Resvg } from '@resvg/resvg-js';
 import wawoff2 from 'wawoff2';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const lines = ['You deploy the "herd".', 'Senn looks after it.'];
+const lines = ['A free checkup', 'for your Linux server'];
 const [width, height, margin] = [1200, 630, 96];
 const [paper, ink] = ['#FFFEFA', '#24231F'];
 const logoHeight = 136;
