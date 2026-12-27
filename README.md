@@ -42,7 +42,7 @@ Then commit `program`. To try docs from another folder, name it in the variable 
 | What | Where |
 |---|---|
 | The text of the product page | `product.html` |
-| The example note | `example-note.md`. The check compares each line with the sentences of the program |
+| The example note | `example-note.md`. The check compares each line, to its end, with the sentences of the program |
 | The first download | `release.json`. While `version` is empty, the page says that there is none |
 | The logo and the icons | `logo/` |
 | The picture for chats | `sketches/share.mjs`. It makes `logo/share.png`, 1200 x 630, from the logo and the heading |

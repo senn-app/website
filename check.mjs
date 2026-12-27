@@ -63,14 +63,26 @@ const size = [...new Set(first)].reduce((sum, f) => sum + (existsSync(join(root,
 if (size > 300_000)
     wrong('index.html', `a first visit loads ${size} bytes`);
 
-// Every line of the example is one that the program can print.
+// Every line of the example is one that the program can print, to its end.
 const source = name => readFileSync(join(program, 'src/Checkup', name), 'utf8');
 const rules = source('Rules/RuleTable.cs');
-const probes = readdirSync(join(program, 'src/Checkup/Probes')).map(f => source(`Probes/${f}`)).join('\n');
+const probes = readdirSync(join(program, 'src/Checkup/Probes')).map(f => source(`Probes/${f}`));
 const wording = source('Notes/Wording.en.txt').split('\n').filter(l => /^[\w.-]+ = /.test(l)).map(l => {
     const [key, text] = [l.slice(0, l.indexOf(' = ')), l.slice(l.indexOf(' = ') + 3)];
     return { key, pattern: new RegExp(`^${text.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '(.+)')}$`) };
 });
+/** "area: why.", and after it what would help, when the program knows that. In the code of the probe it stands right after the reason. */
+function unseen(line) {
+    const [, area, why, rest] = line.match(/^(.+?): (.+?)\.(?: (.+))?$/) ?? [];
+    const probe = area && probes.find(p => p.includes(`Title => "${area}"`));
+    if (!probe)
+        return false;
+    const after = probe.split(`"${why}", `).slice(1).map(code => {
+        const [, text, name] = code.match(/^(?:"([^"]*)"|(\w+))[,)]/) ?? [];
+        return name === 'null' ? '' : text ?? probe.match(new RegExp(`const string ${name} =\\s*"([^"]*)"`))?.[1];
+    });
+    return after.includes(rest ?? '');
+}
 const said = (line, keys) => wording.filter(w => keys.test(w.key)).map(w => line.match(w.pattern)).find(Boolean);
 const example = readFileSync(join(here, 'example-note.md'), 'utf8');
 for (const line of example.split('\n').filter(l => l.trim())) {
@@ -82,7 +94,7 @@ for (const line of example.split('\n').filter(l => l.trim())) {
     else if (line.startsWith('**')) good = said(text.replace(/^\*\*(.*): \d+\*\*$/, '$1'), /^kind\./);
     else if (line.startsWith('#')) good = said(text, /^(title|section\.\w+)$/);
     else if (/^\d+\. /.test(line)) good = said(text, /^rule\.R-(?!UPD|HOUSE|BLIND)/);
-    else if (/^- /.test(line)) good = said(text, /^rule\.R-(SECRET|UPD-01)/) ?? text.replace(/\.$/, '').split(': ').every(part => probes.includes(`"${part}"`));
+    else if (/^- /.test(line)) good = said(text, /^rule\.R-(SECRET|UPD-01)/) ?? unseen(text);
     else good = said(text, /^(opening|all)\./);
     if (!good)
         wrong('example-note.md', `the program does not say: ${line}`);

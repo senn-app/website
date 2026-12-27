@@ -10,7 +10,7 @@
 
 ## What we could not see
 
-- Docker containers, published ports, images and volumes: this account may not use the Docker socket.
+- Docker containers, published ports, images and volumes: this account may not use the Docker socket. Let this account ask Docker through a read-only socket proxy that passes on only GET requests for containers, images and volumes.
 
 ## Everything we saw
 
