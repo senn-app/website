@@ -53,6 +53,10 @@ for (const file of files.filter(f => /\.(css|js|svg)$/.test(f)))
     if (/https?:\/\/(?!www\.w3\.org\/)/.test(readFileSync(join(root, file), 'utf8')))
         wrong(file, 'names another host');
 
+// Every address that starts with /hello belongs to the other Worker, see cloudflare/hello/.
+for (const file of files.filter(f => f.startsWith('hello')))
+    wrong(file, 'nobody can reach it, the hello answers there');
+
 const front = pages.get('index.html');
 if (/[—!]/.test(front.replace(/<!DOCTYPE/, '')) || /\p{Extended_Pictographic}/u.test(front))
     wrong('index.html', 'has an em dash, an exclamation mark or an emoji');
