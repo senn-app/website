@@ -174,11 +174,24 @@ function link(from, href) {
     return `${settings.repository}/blob/${settings.branch}/${file}${anchor ? `#${anchor}` : ''}`;
 }
 
+/** A picture that a page of the docs shows. It comes along, at the same place beside the text. */
+function picture(from, href) {
+    const file = posix.normalize(posix.join(posix.dirname(from), href));
+    if (!/^docs\/[\w/-]+\.png$/.test(file) || !existsSync(join(program, file)))
+        throw new Error(`${from} shows ${href}, and that is no PNG in docs/`);
+    const data = readFileSync(join(program, file));
+    mkdirSync(dirname(join(out, file)), { recursive: true });
+    writeFileSync(join(out, file), data);
+    return { address: `/${file}`, width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
+}
+
 /** The text of a page as it is, for agents. Only a link to a file that is not on the site goes to GitHub instead. */
 function plain(file) {
-    return readFileSync(join(program, file), 'utf8').replace(/\]\(([^)\s]+)\)/g, (whole, href) => {
+    return readFileSync(join(program, file), 'utf8').replace(/(!?)\[([^\]]*)\]\(([^)\s]+)\)/g, (whole, shown, text, href) => {
+        if (shown)
+            return whole;
         const address = link(file, href);
-        return address.startsWith(settings.repository) ? `](${address})` : whole;
+        return address.startsWith(settings.repository) ? `[${text}](${address})` : whole;
     });
 }
 
@@ -194,6 +207,10 @@ function markdown(file) {
             },
             link({ href, tokens }) {
                 return `<a href="${escape(link(file, href))}">${this.parser.parseInline(tokens)}</a>`;
+            },
+            image({ href, text }) {
+                const { address, width, height } = picture(file, href);
+                return `<span class="scroll" tabindex="0"><img src="${address}" width="${width}" height="${height}" alt="${escape(text)}"></span>`;
             },
             code({ text }) {
                 return `<pre tabindex="0"><code>${escape(text)}</code></pre>\n`;

@@ -35,7 +35,7 @@ npm run check
 
 Then commit `program`. To try docs from another folder, name it in the variable `SENN_PROGRAM`.
 
-`pages.json` holds the order, the address, the title and the description of each page. A new file in `docs/` stops the build until it is in there, or under `leaveOut` in `settings.json`.
+`pages.json` holds the order, the address, the title and the description of each page. A new file in `docs/` stops the build until it is in there, or under `leaveOut` in `settings.json`. A picture that a page shows comes along by itself, as PNG.
 
 ## Change something
 
