@@ -10,7 +10,7 @@ import wawoff2 from 'wawoff2';
 const here = dirname(fileURLToPath(import.meta.url));
 const lines = ['A free checkup', 'for your Linux server'];
 const [width, height, margin] = [1200, 630, 96];
-const [paper, ink] = ['#FFFEFA', '#24231F'];
+const [paper, ink] = ['#FFFFFF', '#17191A'];
 const logoHeight = 136;
 const size = 98;
 
