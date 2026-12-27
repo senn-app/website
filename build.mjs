@@ -72,7 +72,7 @@ ${body}
 </main>
 <footer class="bottom">
 <p class="links"><a href="${settings.repository}">GitHub</a> <a href="/docs/">Docs</a></p>
-<p>Found a security problem? <a href="mailto:security@getsenn.dev">security@getsenn.dev</a></p>
+<p><a href="${link('AGENTS.md', 'SECURITY.md')}">Found a security problem?</a> <a href="mailto:security@getsenn.dev">security@getsenn.dev</a></p>
 </footer>
 </body>
 </html>
@@ -137,8 +137,8 @@ function productPage() {
     const whole = body.replace(/<pre class="command">.*?<\/pre>/gs, block => block.replace(/(?<=\s)--?[a-z][a-z-]*/g, '<span class="flag">$&</span>'));
     // What the page promises is what the documentation promises, word for word.
     const never = readFileSync(join(program, 'docs/what-it-never-does.md'), 'utf8');
-    for (const [, line] of body.slice(body.indexOf('id="never"')).matchAll(/<li>(.*?)<\/li>/g))
-        if (!never.includes(`- ${line}`))
+    for (const [, line] of body.slice(body.indexOf('id="never"')).matchAll(/<(?:li|p)>([^<]*)<\/(?:li|p)>/g))
+        if (!never.includes(line))
             throw new Error(`"${line}" is not in what-it-never-does.md`);
     return frame({
         url: '/', className: 'product', body: whole,
