@@ -1,0 +1,7 @@
+# Once a week: a pull request when senn-app/senn has something new. It runs the check, and a person merges it or not.
+version: 2
+updates:
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly

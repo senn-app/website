@@ -60,9 +60,71 @@ After a change to `logo/logo.svg` or to the heading of the product page, make th
 
 `npm run preview` shows the install block with a made-up release. It goes to `made-up-preview/`, says so on every page, and asks search engines to stay away. Never put it online.
 
-## Put it online
+## How it gets online
 
-Any host for plain files will do. `404.html` is the page for an address that is not there. `dist/_headers` holds the headers to send, in the form that Cloudflare Pages and Netlify read. For another server, copy them from [`headers.txt`](headers.txt). Two of them are easy to forget: the `Content-Security-Policy`, and `text/plain` for `/agents.md` and `/docs/*.md`, because some servers offer these as a download.
+A change on `main` starts the workflow [`online.yml`](.github/workflows/online.yml). It builds the site and runs `npm run check`. Only when that is good, it uploads the same files to Cloudflare. Then it compares every address with what was built.
+
+The site is a Cloudflare Worker with static assets: files only, no code of ours. [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) is its setup. `dist/_headers` holds our headers, and it comes from [`headers.txt`](headers.txt).
+
+To try it here, without an account:
+
+```
+cd cloudflare
+npm ci --ignore-scripts
+npm run try
+```
+
+Then, in a second terminal: `node check-online.mjs http://127.0.0.1:8787`.
+
+### Once, before the first time
+
+Until step 8 nothing is uploaded. Only step 7 creates a secret.
+
+1. **Both repositories are public**, senn-app/senn and this one, and this work is on `main`. The free GitHub plan has environments with secrets for public repositories only. The workflow cannot read senn-app/senn before that, and fails.
+2. **The Worker.** In the Cloudflare dashboard: **Workers & Pages** > **Create application** > the **Hello World** template. Name it `getsenn-dev`, exactly so, and select **Deploy**. A token for one Worker needs a Worker that exists.
+3. **The switches**, in the domain getsenn.dev. See [the list below](#switches).
+4. **www.** In the domain:
+   - **DNS** > **Records**: add an `A` record, name `www`, address `192.0.2.0`, **Proxied**. The address is a placeholder.
+   - **Rules** > **Overview** > **Create rule** > **Redirect Rule**, with **Wildcard pattern**. **Request URL**: `http*://www.getsenn.dev/*`. **Target URL**: `https://getsenn.dev/${2}`. **Status code**: `301`. **Preserve query string**: on. Then **Deploy**.
+5. **The domain.** **Workers & Pages** > `getsenn-dev` > **Settings** > **Domains & Routes** > **Add** > **Custom Domain**: `getsenn.dev`, then **Add Custom Domain**. If the domain has a `CNAME` record for `getsenn.dev` itself, delete that first. Until step 9 the address says "Hello World".
+6. **The place for the secret.** On GitHub, in this repository: **Settings** > **Environments** > **New environment**, name `cloudflare`. Under **Deployment branches** choose **Selected branches and tags** and add `main`. Then select **Add environment secret**, type the name `CLOUDFLARE_API_TOKEN`, and leave this tab open.
+7. **The secret.** In a second tab, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
+   - Scope: **Specified Workers**, and there only `getsenn-dev`. Permission: **Individual Workers**, **Editor**. Nothing else.
+   - **Token expiration**: **1 year**. When it is over, uploads fail and the site stays as it is.
+   - **Review token** > **Create token**. Cloudflare shows it once. Copy it straight into the tab from step 6 and save it there. It goes into no chat, no file and no mail.
+8. **The switch for the upload.** In Cloudflare, copy the **Account ID** from **Workers & Pages** > **Account Details**. It is no secret. On GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `CLOUDFLARE_ACCOUNT_ID`.
+9. **Start.** On GitHub: **Actions** > **Check and put online** > **Run workflow**. When it is green, the site is online and is what we built.
+
+### Switches
+
+Cloudflare can change a page on its way, or keep readers out. All of this is in the domain getsenn.dev, except Web Analytics.
+
+| Where | Switch | Set it to |
+|---|---|---|
+| **Security** > **Settings** | **Email Address Obfuscation** | Off. It is on by default, and it adds a script |
+| | **Bot fight mode** | Off. It adds a script |
+| | **AI Labyrinth** | Off. It adds hidden links |
+| | **Enable Bot Preference Sync** | Off. It can write into `robots.txt` |
+| | **AI Crawler and Agent access policies** | **Allow** for Search and Agent. Otherwise an AI tool cannot read `/agents.md` |
+| | **Browser integrity check** | Off. It is on by default, and it turns away simple tools that read `/agents.md` |
+| | **Hotlink Protection** | Off. It can stop the picture for chats |
+| **Speed** > **Settings** > **Content Optimization** | **Rocket Loader** | Off. It changes how scripts load |
+| | **Speed Brain** | Off. On the free plan it is on by default, and it adds a header |
+| **Network** | **Network Error Logging Monitoring** | Off. It makes browsers report to Cloudflare |
+| **SSL/TLS** > **Edge Certificates** | **Always Use HTTPS** | On |
+| **Web Analytics**, in the account | getsenn.dev > **Manage site** | **Disable**, if the site is in the list |
+
+After a change here, run `node check-online.mjs`. It needs a fresh `npm run build` of what is online.
+
+### Go back to the version before
+
+In Cloudflare: **Workers & Pages** > `getsenn-dev` > **Deployments** > the three dots beside the version > **Rollback**. No build is needed. Then take the change back on `main` too, because the next upload comes from there.
+
+### When the docs change
+
+Dependabot looks at senn-app/senn once a week. When there is something new, it opens a pull request that moves `program` to the newest commit. The check runs on it, and nothing goes online until a person merges it. It also comes when only code changed. For something urgent, do it by hand as in [Where the docs come from](#where-the-docs-come-from).
+
+A new page in `docs/` makes that check fail until it is in `pages.json`.
 
 ## Licence
 

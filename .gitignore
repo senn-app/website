@@ -2,3 +2,5 @@ node_modules/
 # What the build makes. Only dist/ is ever put online.
 /dist/
 /made-up-preview/
+# What Wrangler keeps for itself
+.wrangler/

@@ -1,0 +1,14 @@
+{
+	// Only files, no code of ours: there is no "main".
+	"name": "getsenn-dev",
+	"compatibility_date": "2026-12-25",
+	"assets": {
+		"directory": "../dist",
+		"html_handling": "auto-trailing-slash",
+		"not_found_handling": "404-page"
+	},
+	// No second public address. The domain is set once in the dashboard: this way the token for the upload needs no rights on the domain.
+	"workers_dev": false,
+	"preview_urls": false,
+	"send_metrics": false
+}
