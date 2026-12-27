@@ -2,11 +2,13 @@
   "name": "getsenn.dev-sketches",
   "private": true,
   "type": "module",
-  "scripts": { "draw": "node draw.mjs" },
+  "scripts": { "draw": "node draw.mjs", "share": "node share.mjs" },
   "dependencies": {
     "@excalidraw/utils": "0.1.10",
+    "@fontsource/atkinson-hyperlegible-next": "6.0.0",
     "@resvg/resvg-js": "2.6.2",
     "jsdom": "31.3.0",
-    "opentype.js": "2.0.2"
+    "opentype.js": "2.0.2",
+    "wawoff2": "2.0.1"
   }
 }

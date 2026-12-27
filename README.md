@@ -34,7 +34,8 @@ From `docs/` and `AGENTS.md` in the checkout of the program. They are never copi
 | The text of the product page | `product.html` |
 | The example note | `example-note.md`. The check compares each line with the sentences of the program |
 | The first download | `release.json`. While `version` is empty, the page says that there is none |
-| The logo and the icons | `logo/`. A `share.png` in there (1200 x 630) becomes the picture for chats |
+| The logo and the icons | `logo/` |
+| The picture for chats | `sketches/share.mjs`. It makes `logo/share.png`, 1200 x 630, from the logo and the heading |
 | The sketches | `sketches/*.excalidraw`, on [excalidraw.com](https://excalidraw.com). Each has a tall one for phones |
 
 After a change to a sketch or to `logo/favicon.svg`, make the pictures and icons again:
@@ -44,6 +45,8 @@ cd sketches
 npm ci --ignore-scripts
 npm run draw
 ```
+
+After a change to `logo/logo.svg` or to the heading of the product page, make the picture for chats again, with `npm run share` as the last line. The heading stands in `sketches/share.mjs` a second time.
 
 `npm run preview` shows the install block with a made-up release. It goes to `made-up-preview/`, says so on every page, and asks search engines to stay away. Never put it online.
 

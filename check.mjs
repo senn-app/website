@@ -1,13 +1,13 @@
 // Checks what build.mjs made: `node check.mjs` for dist/, `node check.mjs made-up-preview` for the other one.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HtmlValidate } from 'html-validate';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, process.argv[2] ?? 'dist');
 const settings = JSON.parse(readFileSync(join(here, 'settings.json'), 'utf8'));
-const program = join(here, process.env.SENN_PROGRAM ? '' : settings.program, process.env.SENN_PROGRAM ?? '');
+const program = resolve(here, process.env.SENN_PROGRAM || settings.program);
 const problems = [];
 const wrong = (where, what) => problems.push(`${where}: ${what}`);
 
