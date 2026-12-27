@@ -22,14 +22,14 @@
 
 <section aria-labelledby="install">
 <h2 id="install">Install</h2>
-<p>It's a single file for Linux x64. Alpine and very old systems probably won't run it.</p>
+<p>It's a single file for Linux x64. Alpine and very old systems probably won't run it. It can only read waiting updates on Ubuntu and Debian.</p>
 {{install}}
 </section>
 
 <section aria-labelledby="use">
 <h2 id="use">Use it</h2>
 <p><code>senn checkup</code> prints a note like the one above. For the most important findings it also says what you could do.</p>
-<p>If something is meant to be that way, tell Senn, and it stops asking until something changes:</p>
+<p>If a port is meant to be open, tell Senn, and it stops asking until another program listens there:</p>
 <pre class="command"><code>senn answer 93780e intended --why "only our own machines get through the firewall"</code></pre>
 </section>
 
