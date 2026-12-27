@@ -1,6 +1,6 @@
 // Checks what build.mjs made: `node check.mjs` for dist/, `node check.mjs made-up-preview` for the other one.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HtmlValidate } from 'html-validate';
 
@@ -44,6 +44,11 @@ for (const [file, html] of pages) {
         if (other < file && text.includes(`<title>${JSON.parse(seen)[0]}<`))
             wrong(file, `has the title of ${other}`);
 }
+// The same for the pages as plain text.
+for (const file of files.filter(f => f.endsWith('.md')))
+    for (const [, url] of readFileSync(join(root, file), 'utf8').matchAll(/\]\(([^)\s]+)\)/g))
+        if (!/^(https?:|mailto:|#)/.test(url) && !files.includes(posix.join(posix.dirname(file), url.split('#')[0])))
+            wrong(file, `links to ${url}, which is not there`);
 for (const file of files.filter(f => /\.(css|js|svg)$/.test(f)))
     if (/https?:\/\/(?!www\.w3\.org\/)/.test(readFileSync(join(root, file), 'utf8')))
         wrong(file, 'names another host');

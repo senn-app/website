@@ -124,7 +124,7 @@ function note() {
 /** What "What it never does" says on the page, and the sentence it stands for in docs/what-it-never-does.md. */
 const promises = {
     'This is true for the current version:': 'This is Senn as it is today: it only looks.',
-    "Apart from its own notes, it doesn't write, restart, delete or pull anything.": 'It does not write, restart, delete or pull anything.',
+    "Apart from its own files, it doesn't write, restart, delete or pull anything.": 'Apart from its own files, it does not write, restart, delete or pull anything.',
     "It doesn't open files that look like secrets.": 'It does not open files that look like secrets.',
     "It doesn't start by itself.": 'It does not start itself.',
     "It doesn't send anything to anyone else, unless you turn on a second opinion.": 'It sends nothing to anybody outside, unless you turn on a second opinion.',
@@ -172,6 +172,14 @@ function link(from, href) {
     if (file.startsWith('..') || !existsSync(join(program, file)))
         throw new Error(`${from} links to ${href}, and there is no such file`);
     return `${settings.repository}/blob/${settings.branch}/${file}${anchor ? `#${anchor}` : ''}`;
+}
+
+/** The text of a page as it is, for agents. Only a link to a file that is not on the site goes to GitHub instead. */
+function plain(file) {
+    return readFileSync(join(program, file), 'utf8').replace(/\]\(([^)\s]+)\)/g, (whole, href) => {
+        const address = link(file, href);
+        return address.startsWith(settings.repository) ? `](${address})` : whole;
+    });
 }
 
 function markdown(file) {
@@ -236,8 +244,8 @@ ${markdown(page.file)}
 ${built}
 </article>`;
         write(`${page.url}index.html`, frame({ ...page, title: `${page.title} | Senn`, className: 'docs', body }));
-        // As they are, for agents. AGENTS.md links to docs/second-opinion.md, and that works from /agents.md too.
-        cpSync(join(program, page.file), join(out, page.file === 'AGENTS.md' ? 'agents.md' : page.file));
+        // AGENTS.md links to docs/second-opinion.md, and that works from /agents.md too.
+        write(page.file === 'AGENTS.md' ? 'agents.md' : page.file, plain(page.file));
     }
 }
 
