@@ -84,7 +84,7 @@ The page goes online together with the first download. Until step 6 nothing is u
 
 The two Workers, www and the brake are done, see [how they are set up](#done-already), and so are [the switches](#switches).
 
-1. **The program and its first release.** senn-app/senn is public, as a new repository with one first commit. Its first release is out, with [`versions.json`](#the-file-of-a-release). The commit that `program` points to here does not exist there, so every build fails until it is moved, to [a commit that was cleared for the public](#only-a-cleared-commit). Its docs must have the sentence about the weekly question, or the build stops. Put the values of the release into `release.json`, and then, in this repository:
+1. **The program and its first release.** senn-app/senn is public, as a new repository with one first commit. Its first release is out, with [`versions.json`](#the-file-of-a-release). The commit that `program` points to here does not exist there, so every build fails until it is moved, to [a commit that was cleared for the public](#only-a-cleared-commit). Its docs must have the sentences about the weekly question and about the kubeconfig that you name, or the build stops. Put the values of the release into `release.json`, and then, in this repository:
 
    ```
    git submodule update --init --remote program

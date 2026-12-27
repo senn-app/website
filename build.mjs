@@ -125,7 +125,7 @@ function note() {
 const promises = {
     'This is true for the current version:': 'This is Senn as it is today: it only looks.',
     "Apart from its own files, it doesn't write, restart, delete or pull anything.": 'Apart from its own files, it does not write, restart, delete or pull anything.',
-    "It doesn't open files that look like secrets.": 'It does not open files that look like secrets.',
+    "It doesn't open files that look like secrets, except for a kubeconfig that you name.": 'It does not open files that look like secrets, except for the kubeconfig that you name.',
     "It doesn't start by itself.": 'It does not start itself.',
     'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.':
         'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.',
