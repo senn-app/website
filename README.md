@@ -116,6 +116,12 @@ Cloudflare can change a page on its way, or keep readers out. All of this is in 
 
 After a change here, run `node check-online.mjs`. It needs a fresh `npm run build` of what is online.
 
+### Logs
+
+A new Worker keeps logs of its visits, called Workers Logs. Ours does not: `observability` in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) switches them off with every upload. The "Hello World" from step 2 still has them, until step 9.
+
+To see that they are off, after an upload: **Workers & Pages** > `getsenn-dev` > **Settings** > **Observability**. If somebody switches them on there, they stay on until the next upload.
+
 ### Go back to the version before
 
 In Cloudflare: **Workers & Pages** > `getsenn-dev` > **Deployments** > the three dots beside the version > **Rollback**. No build is needed. Then take the change back on `main` too, because the next upload comes from there.
