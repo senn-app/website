@@ -71,7 +71,7 @@ ${madeUp ? '<p class="made-up">Preview for us. The release on this page is made 
 ${body}
 </main>
 <footer class="bottom">
-<p class="links"><a href="${settings.repository}">GitHub</a> <a href="/docs/">Docs</a></p>
+<p class="links"><a href="${settings.repository}">GitHub</a> <a href="/docs/">Docs</a> <a href="/#privacy">Privacy</a></p>
 <p><a href="${link('AGENTS.md', 'SECURITY.md')}">Found a security problem?</a> <a href="mailto:security@getsenn.dev">security@getsenn.dev</a></p>
 </footer>
 </body>
@@ -127,7 +127,8 @@ const promises = {
     "Apart from its own files, it doesn't write, restart, delete or pull anything.": 'Apart from its own files, it does not write, restart, delete or pull anything.',
     "It doesn't open files that look like secrets.": 'It does not open files that look like secrets.',
     "It doesn't start by itself.": 'It does not start itself.',
-    "It doesn't send anything to anyone else, unless you turn on a second opinion.": 'It sends nothing to anybody outside, unless you turn on a second opinion.',
+    'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.':
+        'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.',
 };
 
 function productPage() {

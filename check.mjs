@@ -27,6 +27,9 @@ for (const [file, html] of pages) {
                 wrong(file, `loads ${url}`);
             continue;
         }
+        // The Worker of the hello answers there, not this site.
+        if (url === '/hello/weeks.json')
+            continue;
         const [path, anchor] = url.split('#');
         const target = path === '' ? file : at(path);
         if (!files.includes(target))
