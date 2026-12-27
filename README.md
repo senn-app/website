@@ -33,7 +33,7 @@ npm run build
 npm run check
 ```
 
-Then commit `program`. To try docs from another folder, name it in the variable `SENN_PROGRAM`.
+Then commit `program`, but only at [a commit that was cleared for the public](#only-a-cleared-commit). To try docs from another folder, name it in the variable `SENN_PROGRAM`.
 
 `pages.json` holds the order, the address, the title and the description of each page. A new file in `docs/` stops the build until it is in there, or under `leaveOut` in `settings.json`. A picture that a page shows comes along by itself, as PNG.
 
@@ -80,60 +80,84 @@ Beside the site there is a second, small Worker for getsenn.dev/hello. It has it
 
 ### Once, before the first time
 
-Until step 12 nothing is uploaded. Only step 10 creates a secret. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
+The page goes online together with the first download. Until step 9 nothing is uploaded, and until step 10 nothing shows at getsenn.dev. Only step 7 creates a secret. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
 
-1. **The program's new repository.** senn-app/senn is public, as a new repository with one first commit. The commit that `program` points to does not exist there, so every build fails until it is moved. In this repository:
+1. **The program and its first release.** senn-app/senn is public, as a new repository with one first commit. Its first release is out, with [`versions.json`](#the-file-of-a-release). The commit that `program` points to here does not exist there, so every build fails until it is moved, to [a commit that was cleared for the public](#only-a-cleared-commit). Its docs must have the sentence about the weekly question, or the build stops. Put the values of the release into `release.json`, and then, in this repository:
 
    ```
    git submodule update --init --remote program
+   git -C program checkout <the cleared commit>
    npm run build
    npm run check
-   git commit -m "The docs come from the new repository" program
+   git commit -m "The docs come from the new repository, and there is a download" program release.json
    ```
 
    The link "Built from commit" on the docs pages then leads to a commit that exists. It comes from the build, there is nothing to change by hand.
 2. **This repository is public**, and this work is on `main`. The free GitHub plan has environments with secrets for public repositories only.
-3. **The two Workers.** In the Cloudflare dashboard: **Workers & Pages** > **Create application** > the **Hello World** template. Name it `getsenn-dev`, exactly so, and select **Deploy**. Then the same again with the name `getsenn-hello`. A token for single Workers needs Workers that exist.
-4. **The switches**, in the domain getsenn.dev. See [the list below](#switches).
-5. **www.** In the domain:
+3. **The two Workers.** In the Cloudflare dashboard: **Workers & Pages** > **Create** > **Start with Hello World!**. Name it `getsenn-dev`, exactly so, and select **Deploy**. Then the same again with the name `getsenn-hello`. A token for single Workers needs Workers that exist.
+4. **www.** In the domain:
    - **DNS** > **Records**: add an `A` record, name `www`, address `192.0.2.0`, **Proxied**. The address is a placeholder.
    - **Rules** > **Overview** > **Create rule** > **Redirect Rule**, with **Wildcard pattern**. **Request URL**: `http*://www.getsenn.dev/*`. **Target URL**: `https://getsenn.dev/${2}`. **Status code**: `301`. **Preserve query string**: on. Then **Deploy**.
-6. **The domain.** **Workers & Pages** > `getsenn-dev` > **Settings** > **Domains & Routes** > **Add** > **Custom Domain**: `getsenn.dev`, then **Add Custom Domain**. If the domain has a `CNAME` record for `getsenn.dev` itself, delete that first. Until step 13 the address says "Hello World".
-7. **The address of the hello.** **Workers & Pages** > `getsenn-hello` > **Settings** > **Domains & Routes** > **Add** > **Route**. Zone: `getsenn.dev`. Route: `getsenn.dev/hello*`, with the star, because without it the part after `?` does not match. If the form asks what happens over the daily limit, choose **Fail open**. Then **Add route**.
-8. **The brake.** In the domain: **Security** > **Security rules** > **Create rule** > **Rate limiting rules**. When **URI Path** starts with `/hello`, with the same **IP**, more than `10` requests in `10 seconds`: **Block**, for `10 seconds`. Then **Deploy**. The free plan has one such rule. It stops a single machine from using up the free calls of a day.
-9. **The place for the secret.** On GitHub, in this repository: **Settings** > **Environments** > **New environment**, name `cloudflare`. Under **Deployment branches** choose **Selected branches and tags** and add `main`. Then select **Add environment secret**, type the name `CLOUDFLARE_API_TOKEN`, and leave this tab open.
-10. **The secret.** In a second tab, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
+5. **The brake.** In the domain: **Security** > **Security rules** > **Create rule** > **Rate limiting rules**. When **URI Path** starts with `/hello`, with the same **IP**, more than `10` requests in `10 seconds`: **Block**, for `10 seconds`. Then **Deploy**. The free plan has one such rule. It stops a single machine from using up the free calls of a day.
+6. **The place for the secret.** On GitHub, in this repository: **Settings** > **Environments** > **New environment**, name `cloudflare`. Under **Deployment branches** choose **Selected branches and tags** and add `main`. Then select **Add environment secret**, type the name `CLOUDFLARE_API_TOKEN`, and leave this tab open.
+7. **The secret.** In a second tab, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
     - Scope: **Specified Workers**, and there only `getsenn-dev` and `getsenn-hello`. Permission: **Individual Workers**, **Editor**. Nothing else.
     - **Token expiration**: **1 year**. When it is over, uploads fail, and the site and the hello stay as they are.
-    - **Review token** > **Create token**. Cloudflare shows it once. Copy it straight into the tab from step 9 and save it there. It goes into no chat, no file and no mail.
-11. **The weekly copy of the numbers.** On GitHub: **Settings** > **Actions** > **General** > **Workflow permissions**: turn on **Allow GitHub Actions to create and approve pull requests**, then **Save**. If it is grey, turn it on in the settings of the organisation first.
-12. **The switch for the upload.** In Cloudflare, copy the **Account ID** from **Workers & Pages** > **Account Details**. It is no secret. On GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `CLOUDFLARE_ACCOUNT_ID`.
-13. **Start.** On GitHub: **Actions** > **Check and put online** > **Run workflow**, and then **Test the hello and put it online** > **Run workflow**. When both are green, the site and the hello are online. Until the first release has its [`versions.json`](#the-file-of-a-release), the hello answers that it knows no version, and counts nothing.
+    - **Review token** > **Create token**. Cloudflare shows it once. Copy it straight into the tab from step 6 and save it there. It goes into no chat, no file and no mail.
+8. **The weekly copy of the numbers.** On GitHub: **Settings** > **Actions** > **General** > **Workflow permissions**: turn on **Allow GitHub Actions to create and approve pull requests**, then **Save**. If it is grey, turn it on in the settings of the organisation first.
+9. **The switch for the upload.** In Cloudflare, copy the **Account ID** from **Workers & Pages** > **Account Details**. It is no secret. On GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `CLOUDFLARE_ACCOUNT_ID`.
+10. **The domain.** **Workers & Pages** > `getsenn-dev` > **Settings** > **Domains & Routes** > **Add** > **Custom Domain**: `getsenn.dev`, then **Add Custom Domain**. If the domain has a `CNAME` record for `getsenn.dev` itself, delete that first. From here until step 12 is done, the address says "Hello World". So do the last three steps in one go.
+11. **The address of the hello.** **Workers & Pages** > `getsenn-hello` > **Settings** > **Domains & Routes** > **Add** > **Route**. Zone: `getsenn.dev`. Route: `getsenn.dev/hello*`, with the star, because without it the part after `?` does not match. If the form asks what happens over the daily limit, choose **Fail open**. Then **Add route**.
+12. **Start.** On GitHub: **Actions** > **Check and put online** > **Run workflow**, and then **Test the hello and put it online** > **Run workflow**. When both are green, the site and the hello are online. Until the first release has its [`versions.json`](#the-file-of-a-release), the hello answers that it knows no version, and counts nothing.
+13. **The test with AI tools.** See [below](#the-test-with-ai-tools).
 
 ### Switches
 
-Cloudflare can change a page on its way, or keep readers out. All of this is in the domain getsenn.dev, except Web Analytics.
+These are set, there is nothing to do. The list says how, and why. Cloudflare can change a page on its way, or keep readers out. All of this is in the domain getsenn.dev, except Web Analytics.
 
 | Where | Switch | Set it to |
 |---|---|---|
 | **Security** > **Settings** | **Email Address Obfuscation** | Off. It is on by default, and it adds a script |
 | | **Bot fight mode** | Off. It adds a script |
 | | **AI Labyrinth** | Off. It adds hidden links |
-| | **Enable Bot Preference Sync** | Off. It can write into `robots.txt` |
-| | **AI Crawler and Agent access policies** | **Allow** for Search and Agent. Otherwise an AI tool cannot read `/agents.md` |
-| | **Browser integrity check** | Off. It is on by default, and it turns away simple tools that read `/agents.md` |
+| | **AI Crawler and Agent access policies** | **Allow** for **Search** and **Agents**. Otherwise an AI tool cannot read `/agents.md` |
+| | In the same dialog: **Enable Bot Preference Sync** | Off. It can write into `robots.txt` |
+| | **Browser integrity check** | On. We turn a protection off only when we have to. It can turn away simple tools, so there is [a test](#the-test-with-ai-tools) |
 | | **Hotlink Protection** | Off. It can stop the picture for chats |
 | **Speed** > **Settings** > **Content Optimization** | **Rocket Loader** | Off. It changes how scripts load |
 | | **Speed Brain** | Off. On the free plan it is on by default, and it adds a header |
-| **Network** | **Network Error Logging Monitoring** | Off. It makes browsers report to Cloudflare |
+| **Network** | **Network Error Logging** | Off. It makes browsers report to Cloudflare |
 | **SSL/TLS** > **Edge Certificates** | **Always Use HTTPS** | On |
 | **Web Analytics**, in the account | getsenn.dev > **Manage site** | **Disable**, if the site is in the list |
 
 After a change here, run `node check-online.mjs`. It needs a fresh `npm run build` of what is online.
 
+### The test with AI tools
+
+Cloudflare's Browser integrity check stops callers without a `User-Agent`, or with an unusual one. That can hit an AI tool that reads `/agents.md`, and Senn when it asks the hello. `check-online.mjs` does not notice it, because it sends a name of its own. Test it on getsenn.dev: at a workers.dev address this check is always on.
+
+1. From a shell. Each line must say 200, only the one without a `User-Agent` may be refused:
+
+   ```
+   for u in https://getsenn.dev/agents.md 'https://getsenn.dev/hello?v=0.0.0&age=1'; do
+     echo "$u"
+     curl -s -o /dev/null -w '%{http_code} curl\n' "$u"
+     curl -s -o /dev/null -w '%{http_code} without a User-Agent\n' -A '' "$u"
+     wget -q -O /dev/null "$u" && echo '200 wget' || echo 'refused: wget'
+     python3 -c 'import sys, urllib.request as r; print(r.urlopen(sys.argv[1]).status, "python")' "$u"
+     node -e 'fetch(process.argv[1]).then(r => console.log(r.status, "node"))' "$u"
+   done
+   ```
+
+   Version 0.0.0 was never released, so the hello does not count these calls.
+2. In Claude Code, Codex and Cursor, each: "Read https://getsenn.dev/agents.md and tell me its first and its last heading." Right is "For an agent that runs this for somebody" and "Three rules". An answer from a search does not count.
+3. With Senn itself, on a server: its weekly question gets an answer. Senn has to send a `User-Agent` with its name.
+
+A refusal is mostly a 403 with "error 1010". **Security** > **Analytics** > **Events** shows what was stopped, and by what. Then leave the check on for everything else, and make a rule: **Security** > **Security rules** > **Create rule** > **Custom rules**. When **URI Path** is `/agents.md`, or starts with `/docs/` and ends with `.md`, or starts with `/hello`: **Skip**, and there only **Browser Integrity Check**. The brake stays. The free plan has five such rules.
+
 ### Logs
 
-A new Worker keeps logs of its visits, called Workers Logs. Ours does not: `observability` in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) switches them off with every upload. The "Hello World" from step 3 still has them, until step 13. The same goes for `getsenn-hello`, with [its own setup](cloudflare/hello/wrangler.jsonc).
+A new Worker keeps logs of its visits, called Workers Logs. Ours does not: `observability` in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) switches them off with every upload. The "Hello World" from step 3 still has them, until step 12. The same goes for `getsenn-hello`, with [its own setup](cloudflare/hello/wrangler.jsonc).
 
 To see that they are off, after an upload: **Workers & Pages** > `getsenn-dev` > **Settings** > **Observability**. If somebody switches them on there, they stay on until the next upload.
 
@@ -144,6 +168,10 @@ In Cloudflare: **Workers & Pages** > `getsenn-dev` > **Deployments** > the three
 ### When the docs change
 
 Dependabot looks at senn-app/senn once a week. When there is something new, it opens a pull request that moves `program` to the newest commit. The check runs on it, and nothing goes online until a person merges it. It also comes when only code changed. For something urgent, do it by hand as in [Where the docs come from](#where-the-docs-come-from).
+
+#### Only a cleared commit
+
+`program` only moves to a commit that was cleared for the public: somebody has read the docs at that commit and found nothing in them that should not be on the site. The newest commit is not cleared by being the newest, and a green check says nothing about it. This goes for Dependabot's pull requests too. Merge one only when the commit it names is cleared. If an older one is, close the pull request and move `program` there by hand.
 
 A new page in `docs/` makes that check fail until it is in `pages.json`.
 
@@ -191,7 +219,7 @@ The hello learns of a release from the file `versions.json`, attached to the new
 |---|---|---|
 | We, in the hello | The table: week, version, age, count. And the last good `versions.json`. No address, no user agent, no country, no time | For good |
 | We, in this repository | A copy of the public table in `numbers/weeks.json` | For good |
-| Cloudflare, by itself | A sample of the requests to getsenn.dev, with address, user agent, country and time. This is for the whole domain, and we found no switch for it | Up to 31 days |
+| Cloudflare, by itself | A sample of the requests to getsenn.dev, with address, user agent, country and time. This is for the whole domain, and we found no switch for it | We see up to 31 days of it. Cloudflare does not say how long it keeps it for itself |
 | | What the brake or another security rule stopped, with the address | Up to 31 days |
 | | How many calls came in when, without addresses | About a month |
 | | Earlier states of the table. Whoever has the account can go back to any moment and see how a number grew. This has no switch either | 30 days |
