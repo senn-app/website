@@ -83,7 +83,7 @@ ${body}
 
 function install() {
     if (!release.version)
-        return `<p>The first download is not out yet. Until then you can build it from source. That needs the .NET 11 SDK, and gcc or clang.</p>
+        return `<p>There's no download yet, but you can build it from source. You need the .NET 11 SDK, and gcc or clang.</p>
 ${command(`git clone ${settings.repository}
 cd senn
 dotnet publish src/Checkup -c Release -r linux-x64 -o bin
@@ -97,19 +97,19 @@ bin/senn checkup`)}`;
     const { download, checksums, signature, signer, publicKey, files } = release;
     const several = files.length > 1;
     const perFile = make => files.map(f => (several ? `<p>${escape(f.for)}:</p>\n` : '') + command(make(f))).join('\n');
-    return `<p>Download version ${escape(release.version)}, with its checksums and our signature:</p>
+    return `<p>Download version ${escape(release.version)}, with its checksums and signature:</p>
 ${perFile(f => [f.name, checksums, signature].map(name => `curl -fLO ${download}/${name}`).join('\n'))}
-<p>Check that the checksums are signed by us. It must say "Good":</p>
+<p>Check the signature. It must say "Good":</p>
 ${command(`echo '${signer} ${publicKey}' > senn.signers
 ssh-keygen -Y verify -f senn.signers -I ${signer} -n file -s ${signature} < ${checksums}`)}
 <p>Compare the checksum. It must say "OK":</p>
 ${command(`sha256sum --check --ignore-missing ${checksums}`)}
-<p>Make it executable, put it in your own folder for programs, and run it. It needs no sudo:</p>
+<p>Make it executable, put it in your own folder for programs and run it. You don't need sudo:</p>
 ${perFile(f => `chmod +x ${f.name}
 mkdir -p ~/.local/bin
 mv ${f.name} ~/.local/bin/senn
 ~/.local/bin/senn checkup`)}
-<p>On most servers <code>senn checkup</code> is enough after you sign in again.</p>`;
+<p>The next time you sign in, <code>senn checkup</code> is enough on most servers.</p>`;
 }
 
 /** The words of the note, set as text: the signs of its Markdown become headings, paragraphs and code. */
@@ -120,6 +120,15 @@ function note() {
     });
     return `<div class="note">\n${lines.join('\n')}\n</div>`;
 }
+
+/** What "What it never does" says on the page, and the sentence it stands for in docs/what-it-never-does.md. */
+const promises = {
+    'This is true for the current version:': 'This is Senn as it is today: it only looks.',
+    "Apart from its own notes, it doesn't write, restart, delete or pull anything.": 'It does not write, restart, delete or pull anything.',
+    "It doesn't open files that look like secrets.": 'It does not open files that look like secrets.',
+    "It doesn't start by itself.": 'It does not start itself.',
+    "It doesn't send anything to anyone else, unless you turn on a second opinion.": 'It sends nothing to anybody outside, unless you turn on a second opinion.',
+};
 
 function productPage() {
     const values = { site: settings.site, install: install(), note: note() };
@@ -135,15 +144,15 @@ function productPage() {
     });
     // A flag such as --why stays in one piece at the end of a line.
     const whole = body.replace(/<pre class="command">.*?<\/pre>/gs, block => block.replace(/(?<=\s)--?[a-z][a-z-]*/g, '<span class="flag">$&</span>'));
-    // What the page promises is what the documentation promises, word for word.
+    // The page promises nothing that the documentation does not promise. When a sentence changes on one side, somebody has to look at the pair.
     const never = readFileSync(join(program, 'docs/what-it-never-does.md'), 'utf8');
     for (const [, line] of body.slice(body.indexOf('id="never"')).matchAll(/<(?:li|p)>([^<]*)<\/(?:li|p)>/g))
-        if (!never.includes(line))
-            throw new Error(`"${line}" is not in what-it-never-does.md`);
+        if (!promises[line] || !never.includes(promises[line]))
+            throw new Error(`"${line}" has no partner in what-it-never-does.md. The pairs are in build.mjs, under "promises"`);
     return frame({
         url: '/', className: 'product', body: whole,
-        title: 'Senn: see what is out of date and open on your Linux server',
-        description: 'Senn is a small, free program you run on your own Linux server or VPS. It tells you in plain words what is out of date, which ports are open to the world, and what it could not see.',
+        title: 'Senn: a free checkup for your Linux server',
+        description: "Senn is a small, free program for your own Linux server or VPS. It tells you which system updates are waiting, which ports are open and what it couldn't check.",
     });
 }
 

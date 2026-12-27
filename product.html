@@ -1,65 +1,66 @@
-<h1>You deploy the "herd". <span>Senn looks after it.</span></h1>
+<h1>A free checkup for your Linux server</h1>
 
-<p>Getting an app onto a server is the fun part. Looking after it is not: the updates wait, and nobody remembers why that port is open.</p>
-<p>Senn is a small program you run on your own Linux server. It tells you in plain words what is out of date, what is open to the world, and what it could not see.</p>
-<p>Today it only looks. It changes nothing.</p>
+<p>Senn is a small program for the server your apps run on. You run it, and it tells you which system updates are waiting, which ports are open and what it couldn't check. It doesn't change anything yet.</p>
 
 <figure class="sheet">
 <picture>
 <source media="(max-width: 40rem)" srcset="/pictures/looks-after-tall.svg" width="{{tall-width}}" height="{{tall-height}}">
 <img src="/pictures/looks-after-wide.svg" width="{{wide-width}}" height="{{wide-height}}" alt="Sketch: Senn looks at your server with the apps on it, the herd. It tells you what it saw, and you give it your answers. A dashed arrow back to the server says: later, fixes what you allowed.">
 </picture>
-<figcaption>The dashed arrow does not exist yet.</figcaption>
+<figcaption>
+<p>The dashed arrow doesn't exist yet.</p>
+<p>About the name: in Swiss German, a Senn spends the summer on the alp looking after other people's cows. Here, your apps are the "herd".</p>
+</figcaption>
 </figure>
 
 <section aria-labelledby="says">
 <h2 id="says">What it says</h2>
-<p>An example from a made-up server, shortened.</p>
+<p>This is what a note looks like. It's shortened, and the server is made up.</p>
 {{note}}
-<p class="after">Does your app reach the internet through a tunnel? Senn looks for Cloudflare Tunnel, ngrok and Tailscale. It <a href="/docs/what-it-cannot-see/#tunnels">can miss one</a>, and it cannot see yet which ports they pass on.</p>
+<p class="after">If your app reaches the internet through a tunnel: Senn looks for Cloudflare Tunnel, ngrok and Tailscale. It <a href="/docs/what-it-cannot-see/#tunnels">can miss one</a>, and it can't tell yet which ports they pass on.</p>
 </section>
 
 <section aria-labelledby="install">
 <h2 id="install">Install</h2>
-<p>One file, with nothing to install beside it. It runs on Linux x64. Very old systems and Alpine will probably not start it.</p>
+<p>It's a single file for Linux x64. Alpine and very old systems probably won't run it.</p>
 {{install}}
 </section>
 
 <section aria-labelledby="use">
 <h2 id="use">Use it</h2>
-<p><code>senn checkup</code> looks at the server and prints a note. Each finding says what could be done.</p>
-<p>Is something meant to be so? Tell it once, and it stops asking:</p>
+<p><code>senn checkup</code> prints a note like the one above. For the most important findings it also says what you could do.</p>
+<p>If something is meant to be that way, tell Senn, and it stops asking until something changes:</p>
 <pre class="command"><code>senn answer 93780e intended --why "only our own machines get through the firewall"</code></pre>
 </section>
 
 <section aria-labelledby="ai">
 <h2 id="ai">Use it with your AI tool</h2>
-<p>Does Claude Code, Codex or Cursor already work on your server? Paste this:</p>
+<p>If Claude Code, Codex or Cursor already works on your server, paste this:</p>
 <pre class="command"><code>Read {{site}}/agents.md. Then run "senn checkup" and go through the note with me, one finding at a time. Do not answer a finding for me.</code></pre>
-<p>There is no AI inside Senn unless <a href="/docs/second-opinion/">you turn one on</a>. But the tool you paste this into reads the note, and the note has names from your server in it.</p>
+<p>Senn has no AI in it unless <a href="/docs/second-opinion/">you turn one on</a>. The tool you paste this into does read the note, though, and the names from your server are in there.</p>
 </section>
 
 <section aria-labelledby="next">
 <h2 id="next">What comes next</h2>
-<p>Later Senn will also fix what you allowed it to fix. Every kind of change gets its own knob, and it starts at looking.</p>
+<p>Later, Senn should also fix things, but only what you allow. You'll set that separately for updates, backups and cleanup.</p>
 <figure class="sheet">
 <picture>
 <source media="(max-width: 40rem)" srcset="/pictures/dimmer-tall.svg" width="{{dimmer-tall-width}}" height="{{dimmer-tall-height}}">
-<img src="/pictures/dimmer-wide.svg" width="{{dimmer-wide-width}}" height="{{dimmer-wide-height}}" alt="Sketch: updates, backups and cleanup each have a knob with four steps: looks, proposes and waits, does it and tells you, does it and tells you later. Today all three are at looks. Each step has to be earned, and can be lost.">
+<img src="/pictures/dimmer-wide.svg" width="{{dimmer-wide-width}}" height="{{dimmer-wide-height}}" alt="Sketch: updates, backups and cleanup each have a knob with four steps: looks, proposes and waits, does it and tells you, does it and tells you later. Today all three are at looks. Below them: more, once you trust it.">
 </picture>
 </figure>
 </section>
 
 <section aria-labelledby="never">
 <h2 id="never">What it never does</h2>
-<p>This is Senn as it is today: it only looks.</p>
+<p>This is true for the current version:</p>
 <ul>
-<li>It does not write, restart, delete or pull anything.</li>
-<li>It does not open files that look like secrets.</li>
-<li>It does not start itself.</li>
-<li>It sends nothing to anybody outside, unless you turn on a second opinion.</li>
+<li>Apart from its own notes, it doesn't write, restart, delete or pull anything.</li>
+<li>It doesn't open files that look like secrets.</li>
+<li>It doesn't start by itself.</li>
+<li>It doesn't send anything to anyone else, unless you turn on a second opinion.</li>
 </ul>
 <p><a href="/docs/what-it-never-does/">The full list</a></p>
 </section>
 
-<p class="last">Senn is free and stays free. Apache-2.0. We built it for our own server first: a few apps we care about, and not always an evening to check on them.</p>
+<p class="last">Senn is free and open source (Apache-2.0), and it will stay that way. I built it for my own server first, because I don't always find an evening to check on it.</p>

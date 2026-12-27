@@ -68,7 +68,6 @@ pre code { font-size: inherit; }
 
 /* The product page */
 .product > h1 { margin: 2.5rem 0 1.75rem; }
-.product > h1 span { display: block; }
 .product p, .product ul { max-width: var(--text); }
 .product pre { max-width: 49rem; }
 .product section { margin-top: 4.5rem; }
@@ -79,6 +78,8 @@ pre code { font-size: inherit; }
 .sheet { margin: 2.25rem 0 0; }
 .sheet img { display: block; width: 100%; height: auto; background: var(--sheet); }
 .sheet figcaption { margin-top: 0.75rem; color: var(--grey); }
+.sheet figcaption p { margin-bottom: 0.5rem; }
+.sheet figcaption p:last-child { margin-bottom: 0; }
 
 .note { max-width: 49rem; padding: 1rem 1.125rem 1.125rem; background: var(--plate); font-size: 1rem; line-height: 1.5; }
 .product .note p { max-width: none; margin: 0; }
