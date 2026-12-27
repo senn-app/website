@@ -80,7 +80,9 @@ Beside the site there is a second, small Worker for getsenn.dev/hello. It has it
 
 ### Once, before the first time
 
-The page goes online together with the first download. Until step 9 nothing is uploaded, and until step 10 nothing shows at getsenn.dev. Only step 7 creates a secret. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
+The page goes online together with the first download. Until step 6 nothing is uploaded, and until step 7 nothing shows at getsenn.dev. Only step 4 creates a secret. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
+
+The two Workers, www and the brake are done, see [how they are set up](#done-already), and so are [the switches](#switches).
 
 1. **The program and its first release.** senn-app/senn is public, as a new repository with one first commit. Its first release is out, with [`versions.json`](#the-file-of-a-release). The commit that `program` points to here does not exist there, so every build fails until it is moved, to [a commit that was cleared for the public](#only-a-cleared-commit). Its docs must have the sentence about the weekly question, or the build stops. Put the values of the release into `release.json`, and then, in this repository:
 
@@ -94,22 +96,27 @@ The page goes online together with the first download. Until step 9 nothing is u
 
    The link "Built from commit" on the docs pages then leads to a commit that exists. It comes from the build, there is nothing to change by hand.
 2. **This repository is public**, and this work is on `main`. The free GitHub plan has environments with secrets for public repositories only.
-3. **The two Workers.** In the Cloudflare dashboard: **Workers & Pages** > **Create** > **Start with Hello World!**. Name it `getsenn-dev`, exactly so, and select **Deploy**. Then the same again with the name `getsenn-hello`. A token for single Workers needs Workers that exist.
-4. **www.** In the domain:
-   - **DNS** > **Records**: add an `A` record, name `www`, address `192.0.2.0`, **Proxied**. The address is a placeholder.
-   - **Rules** > **Overview** > **Create rule** > **Redirect Rule**, with **Wildcard pattern**. **Request URL**: `http*://www.getsenn.dev/*`. **Target URL**: `https://getsenn.dev/${2}`. **Status code**: `301`. **Preserve query string**: on. Then **Deploy**.
-5. **The brake.** In the domain: **Security** > **Security rules** > **Create rule** > **Rate limiting rules**. When **URI Path** starts with `/hello`, with the same **IP**, more than `10` requests in `10 seconds`: **Block**, for `10 seconds`. Then **Deploy**. The free plan has one such rule. It stops a single machine from using up the free calls of a day.
-6. **The place for the secret.** On GitHub, in this repository: **Settings** > **Environments** > **New environment**, name `cloudflare`. Under **Deployment branches** choose **Selected branches and tags** and add `main`. Then select **Add environment secret**, type the name `CLOUDFLARE_API_TOKEN`, and leave this tab open.
-7. **The secret.** In a second tab, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
+3. **The place for the secret.** On GitHub, in this repository: **Settings** > **Environments** > **New environment**, name `cloudflare`. Under **Deployment branches** choose **Selected branches and tags** and add `main`. Then select **Add environment secret**, type the name `CLOUDFLARE_API_TOKEN`, and leave this tab open.
+4. **The secret.** In a second tab, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
     - Scope: **Specified Workers**, and there only `getsenn-dev` and `getsenn-hello`. Permission: **Individual Workers**, **Editor**. Nothing else.
     - **Token expiration**: **1 year**. When it is over, uploads fail, and the site and the hello stay as they are.
-    - **Review token** > **Create token**. Cloudflare shows it once. Copy it straight into the tab from step 6 and save it there. It goes into no chat, no file and no mail.
-8. **The weekly copy of the numbers.** On GitHub: **Settings** > **Actions** > **General** > **Workflow permissions**: turn on **Allow GitHub Actions to create and approve pull requests**, then **Save**. If it is grey, turn it on in the settings of the organisation first.
-9. **The switch for the upload.** In Cloudflare, copy the **Account ID** from **Workers & Pages** > **Account Details**. It is no secret. On GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `CLOUDFLARE_ACCOUNT_ID`.
-10. **The domain.** **Workers & Pages** > `getsenn-dev` > **Settings** > **Domains & Routes** > **Add** > **Custom Domain**: `getsenn.dev`, then **Add Custom Domain**. If the domain has a `CNAME` record for `getsenn.dev` itself, delete that first. From here until step 12 is done, the address says "Hello World". So do the last three steps in one go.
-11. **The address of the hello.** **Workers & Pages** > `getsenn-hello` > **Settings** > **Domains & Routes** > **Add** > **Route**. Zone: `getsenn.dev`. Route: `getsenn.dev/hello*`, with the star, because without it the part after `?` does not match. If the form asks what happens over the daily limit, choose **Fail open**. Then **Add route**.
-12. **Start.** On GitHub: **Actions** > **Check and put online** > **Run workflow**, and then **Test the hello and put it online** > **Run workflow**. When both are green, the site and the hello are online. Until the first release has its [`versions.json`](#the-file-of-a-release), the hello answers that it knows no version, and counts nothing.
-13. **The test with AI tools.** See [below](#the-test-with-ai-tools).
+    - **Review token** > **Create token**. Cloudflare shows it once. Copy it straight into the tab from step 3 and save it there. It goes into no chat, no file and no mail.
+5. **The weekly copy of the numbers.** On GitHub: **Settings** > **Actions** > **General** > **Workflow permissions**: turn on **Allow GitHub Actions to create and approve pull requests**, then **Save**. If it is grey, turn it on in the settings of the organisation first.
+6. **The switch for the upload.** In Cloudflare, copy the **Account ID** from **Workers & Pages** > **Account Details**. It is no secret. On GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `CLOUDFLARE_ACCOUNT_ID`.
+7. **The domain.** **Workers & Pages** > `getsenn-dev` > **Domains** > **Add Domain**: `getsenn.dev`. If the domain has a `CNAME` record for `getsenn.dev` itself, delete that first. From here until step 9 is done, the address says "Hello World". So do steps 7 to 9 in one go.
+8. **The address of the hello.** **Workers & Pages** > `getsenn-hello` > **Domains** > **Add Route**. Zone: `getsenn.dev`. Route: `getsenn.dev/hello*`, with the star, because without it the part after `?` does not match. If the form asks what happens over the daily limit, choose **Fail open**. Then save it.
+9. **Start.** On GitHub: **Actions** > **Check and put online** > **Run workflow**, and then **Test the hello and put it online** > **Run workflow**. When both are green, the site and the hello are online. Until the first release has its [`versions.json`](#the-file-of-a-release), the hello answers that it knows no version, and counts nothing.
+10. **The test with AI tools.** See [below](#the-test-with-ai-tools).
+
+### Done already
+
+This is only for the case that somebody has to do it again.
+
+- **The two Workers.** In the Cloudflare dashboard: **Workers & Pages** > **Create** > **Start with Hello World!**. Name it `getsenn-dev`, exactly so, and select **Deploy**. Then the same again with the name `getsenn-hello`. A token for single Workers needs Workers that exist. In each of them, on the tab **Domains**, under **Worker URL**, turn off both switches, **Production** and **Preview**. Then the Worker has no address at workers.dev.
+- **www.** In the domain:
+  - **DNS** > **Records**: add an `A` record, name `www`, address `192.0.2.0`, **Proxied**. The address is a placeholder.
+  - **Rules** > **Overview** > **Create rule** > **Redirect Rule**. Name: `www to getsenn.dev`. With **Wildcard pattern**. **Request URL**: `http*://www.getsenn.dev/*`. **Target URL**: `https://getsenn.dev/${2}`. **Status code**: `301`. **Preserve query string**: on. Then **Deploy**. A warning says that the rule may not apply to your traffic. It takes the `http*` of the pattern for a host name. Choose **Ignore and deploy rule anyway**, not **Create a new proxied DNS record**.
+- **The brake.** In the domain: **Security** > **Security rules** > **Create rule** > **Rate limiting rules**. Name: `Limit for the hello`. When **URI Path** starts with `/hello`, with the same **IP**, more than `10` requests in `10 seconds`: **Block**, for `10 seconds`. On the free plan IP, 10 seconds and Block are the only choices, and there is one such rule. Then **Deploy**, and once more when it asks "Deploy rule to production?". The rule stops a single machine from using up the free calls of a day.
 
 ### Switches
 
@@ -157,7 +164,7 @@ A refusal is mostly a 403 with "error 1010". **Security** > **Analytics** > **Ev
 
 ### Logs
 
-A new Worker keeps logs of its visits, called Workers Logs. Ours does not: `observability` in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) switches them off with every upload. The "Hello World" from step 3 still has them, until step 12. The same goes for `getsenn-hello`, with [its own setup](cloudflare/hello/wrangler.jsonc).
+A new Worker keeps logs of its visits, called Workers Logs. Ours does not: `observability` in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) switches them off with every upload. The "Hello World" that every new Worker starts with still has them, until step 9. The same goes for `getsenn-hello`, with [its own setup](cloudflare/hello/wrangler.jsonc).
 
 To see that they are off, after an upload: **Workers & Pages** > `getsenn-dev` > **Settings** > **Observability**. If somebody switches them on there, they stay on until the next upload.
 
