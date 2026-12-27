@@ -31,6 +31,10 @@ jobs:
         working-directory: cloudflare
         run: npm ci --ignore-scripts
 
+      - name: Check the types
+        working-directory: cloudflare
+        run: npm run types
+
       - name: Test
         working-directory: cloudflare
         run: npm run test-hello

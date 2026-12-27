@@ -31,7 +31,7 @@ jobs:
       - name: Take the numbers we have, and add the new ones
         run: |
           if git fetch --depth 1 origin numbers; then git checkout FETCH_HEAD -- numbers; fi
-          node cloudflare/hello/keep.mjs
+          node cloudflare/hello/keep.ts
 
       - name: Propose them
         env:

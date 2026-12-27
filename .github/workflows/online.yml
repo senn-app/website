@@ -30,6 +30,9 @@ jobs:
       - name: Install
         run: npm ci --ignore-scripts
 
+      - name: Check the types
+        run: npm run types
+
       - name: Build
         run: npm run build
 
@@ -90,4 +93,4 @@ jobs:
 
       # When this fails, the new version is online all the same. It means: go and look.
       - name: Compare the site with what was built
-        run: node check-online.mjs
+        run: node check-online.ts

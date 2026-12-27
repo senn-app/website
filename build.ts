@@ -1,0 +1,332 @@
+// Builds the site into dist/. `node build.ts --made-up` builds the preview of a release instead, into made-up-preview/.
+// The two never mix: which values go where is fixed here, and there is no option for the folder.
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { dirname, join, posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Marked, type Tokens } from 'marked';
+import pages from './pages.json' with { type: 'json' };
+import realRelease from './release.json' with { type: 'json' };
+import madeUpRelease from './release.made-up.json' with { type: 'json' };
+import settings from './settings.json' with { type: 'json' };
+
+const here = dirname(fileURLToPath(import.meta.url));
+const read = (file: string) => readFileSync(join(here, file), 'utf8');
+
+const madeUp = process.argv.includes('--made-up');
+const release: typeof madeUpRelease = madeUp ? madeUpRelease : realRelease;
+const out = join(here, madeUp ? 'made-up-preview' : 'dist');
+/** A checkout of the program, with docs/ and AGENTS.md in it. */
+const program = resolve(here, process.env.SENN_PROGRAM || settings.program);
+if (!existsSync(join(program, 'AGENTS.md'))) {
+  throw new Error(`No AGENTS.md in ${program}. Put a checkout of ${settings.repository} there, or name another folder in SENN_PROGRAM or settings.json`);
+}
+
+const signs: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const escape = (text: string) => text.replace(/[&<>"]/g, c => signs[c] ?? c);
+const write = (file: string, text: string) => {
+  mkdirSync(dirname(join(out, file)), { recursive: true });
+  writeFileSync(join(out, file), text);
+};
+/** What stands in the brackets of the pattern. When it is not in the text, the build stops. */
+const pick = (text: string, pattern: RegExp, file: string) => {
+  const value = text.match(pattern)?.[1];
+  if (value === undefined) {
+    throw new Error(`${file} has nothing like ${pattern}`);
+  }
+  return value;
+};
+const command = (text: string) => `<pre class="command"><code>${escape(text)}</code></pre>`;
+
+// ---- the frame around every page ----
+
+const [, , logoAcross = NaN, logoDown = NaN] = pick(read('logo/logo.svg'), /viewBox="([^"]+)"/, 'logo/logo.svg').split(/[ ,]+/).map(Number);
+const logoWidth = Math.round(40 * logoAcross / logoDown);
+/** 1200 x 630. While the file is not there, no page names one. */
+const hasShare = existsSync(join(here, 'logo/share.png'));
+
+interface Frame {
+  url: string;
+  title: string;
+  description: string;
+  className: string;
+  body: string;
+}
+
+function frame({ url, title, description, className, body }: Frame) {
+  const address = settings.site + url;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escape(title)}</title>
+<meta name="description" content="${escape(description)}">
+${madeUp || !url ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${address}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Senn">
+<meta property="og:url" content="${address}">
+<meta property="og:title" content="${escape(title)}">
+<meta property="og:description" content="${escape(description)}">
+<meta name="twitter:card" content="${hasShare ? 'summary_large_image' : 'summary'}">${hasShare ? `
+<meta property="og:image" content="${settings.site}/logo/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The logo of Senn. Below it: A free checkup for your Linux server.">` : ''}`}
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/logo/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
+<link rel="preload" href="/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/copy.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#text">Skip to the text</a>
+${madeUp ? '<p class="made-up">Preview for us. The release on this page is made up: version, addresses, file names and key.</p>\n' : ''}<header class="top">
+<a class="home" href="/"><img src="/logo/logo.svg" alt="Senn" width="${logoWidth}" height="40"></a>
+<nav aria-label="Site"><a href="/docs/">Docs</a><a href="${settings.repository}">GitHub</a></nav>
+</header>
+<main id="text" class="${className}">
+${body}
+</main>
+<footer class="bottom">
+<p class="links"><a href="${settings.repository}">GitHub</a> <a href="/docs/">Docs</a> <a href="/#privacy">Privacy</a></p>
+<p><a href="${link('AGENTS.md', 'SECURITY.md')}">Found a security problem?</a> <a href="mailto:security@getsenn.dev">security@getsenn.dev</a></p>
+</footer>
+</body>
+</html>
+`;
+}
+
+// ---- the product page ----
+
+function install() {
+  if (!release.version) {
+    return `<p>There's no download yet, but you can build it from source. You need the .NET 11 SDK, and gcc or clang.</p>
+${command(`git clone ${settings.repository}
+cd senn
+dotnet publish src/Checkup -c Release -r linux-x64 -o bin
+bin/senn checkup`)}`;
+  }
+
+  for (const key of ['download', 'checksums', 'signature', 'signer', 'publicKey'] as const) {
+    if (!release[key]) {
+      throw new Error(`The release has a version and no "${key}"`);
+    }
+  }
+  if (!release.files.length) {
+    throw new Error('The release has a version and no files');
+  }
+  const { download, checksums, signature, signer, publicKey, files } = release;
+  const several = files.length > 1;
+  const perFile = (make: (file: typeof files[number]) => string) => files.map(f => (several ? `<p>${escape(f.for)}:</p>\n` : '') + command(make(f))).join('\n');
+  return `<p>Download version ${escape(release.version)}, with its checksums and signature:</p>
+${perFile(f => [f.name, checksums, signature].map(name => `curl -fLO ${download}/${name}`).join('\n'))}
+<p>Check the signature. It must say "Good":</p>
+${command(`echo '${signer} ${publicKey}' > senn.signers
+ssh-keygen -Y verify -f senn.signers -I ${signer} -n file -s ${signature} < ${checksums}`)}
+<p>Compare the checksum. It must say "OK":</p>
+${command(`sha256sum --check --ignore-missing ${checksums}`)}
+<p>Make it executable, put it in your own folder for programs and run it. You don't need sudo:</p>
+${perFile(f => `chmod +x ${f.name}
+mkdir -p ~/.local/bin
+mv ${f.name} ~/.local/bin/senn
+~/.local/bin/senn checkup`)}
+<p>The next time you sign in, <code>senn checkup</code> is enough on most servers.</p>`;
+}
+
+/** The words of the note, set as text: the signs of its Markdown become headings, paragraphs and code. */
+function note() {
+  const lines = read('example-note.md').split('\n').filter(line => line.trim()).map(line => {
+    const text = escape(line.replace(/^(#+|\d+\.|-)? */, '')).replace(/`([^`]+)`/g, '<code>$1</code>');
+    return `<p${line.startsWith('#') ? ' class="title"' : ''}>${text}</p>`;
+  });
+  return `<div class="note">\n${lines.join('\n')}\n</div>`;
+}
+
+/** What "What it never does" says on the page, and the sentence it stands for in docs/what-it-never-does.md. */
+const promises: Record<string, string> = {
+  'This is true for the current version:': 'This is Senn as it is today: it only looks.',
+  "Apart from its own files, it doesn't write, restart, delete or pull anything.": 'Apart from its own files, it does not write, restart, delete or pull anything.',
+  "It doesn't open files that look like secrets, except for a kubeconfig that you name.": 'It does not open files that look like secrets, except for the kubeconfig that you name.',
+  "It doesn't start by itself.": 'It does not start itself.',
+  'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.':
+    'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.',
+};
+
+function productPage() {
+  const values: Record<string, string | number> = { site: settings.site, install: install(), note: note() };
+  for (const [name, file] of [['wide', 'looks-after-wide'], ['tall', 'looks-after-tall'], ['dimmer-wide', 'dimmer-wide'], ['dimmer-tall', 'dimmer-tall']] as const) {
+    const svg = read(`pictures/${file}.svg`);
+    for (const side of ['width', 'height']) {
+      values[`${name}-${side}`] = Math.round(parseFloat(pick(svg, new RegExp(` ${side}="([\\d.]+)`), `pictures/${file}.svg`)));
+    }
+  }
+  const body = read('product.html').trim().replace(/\{\{([\w-]+)\}\}/g, (_, key: string) => {
+    const value = values[key];
+    if (value === undefined) {
+      throw new Error(`product.html asks for {{${key}}}`);
+    }
+    return String(value);
+  });
+  // A flag such as --why stays in one piece at the end of a line.
+  const whole = body.replace(/<pre class="command">.*?<\/pre>/gs, block => block.replace(/(?<=\s)--?[a-z][a-z-]*/g, '<span class="flag">$&</span>'));
+  // The page promises nothing that the documentation does not promise. When a sentence changes on one side, somebody has to look at the pair.
+  const never = readFileSync(join(program, 'docs/what-it-never-does.md'), 'utf8');
+  for (const [, line = ''] of body.slice(body.indexOf('id="never"')).matchAll(/<(?:li|p)>([^<]*)<\/(?:li|p)>/g)) {
+    const partner = promises[line];
+    if (!partner || !never.includes(partner)) {
+      throw new Error(`"${line}" has no partner in what-it-never-does.md. The pairs are in build.ts, under "promises"`);
+    }
+  }
+  return frame({
+    url: '/', className: 'product', body: whole,
+    title: 'Senn: a free checkup for your Linux server',
+    description: "Senn is a small, free program for your own Linux server or VPS. It tells you which system updates are waiting, which ports are open and what it couldn't check.",
+  });
+}
+
+// ---- the docs ----
+
+/** The name GitHub gives a heading, so that links with # work in both places. */
+const slug = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-');
+
+function link(from: string, href: string) {
+  if (/^(https?:|mailto:|#)/.test(href)) {
+    return href;
+  }
+  const [path = '', anchor] = href.split('#');
+  const file = posix.normalize(posix.join(posix.dirname(from), path));
+  const page = pages.find(p => p.file === file);
+  if (page) {
+    return page.url + (anchor ? `#${anchor}` : '');
+  }
+  if (file.startsWith('..') || !existsSync(join(program, file))) {
+    throw new Error(`${from} links to ${href}, and there is no such file`);
+  }
+  return `${settings.repository}/blob/${settings.branch}/${file}${anchor ? `#${anchor}` : ''}`;
+}
+
+/** A picture that a page of the docs shows. It comes along, at the same place beside the text. */
+function picture(from: string, href: string) {
+  const file = posix.normalize(posix.join(posix.dirname(from), href));
+  if (!/^docs\/[\w/-]+\.png$/.test(file) || !existsSync(join(program, file))) {
+    throw new Error(`${from} shows ${href}, and that is no PNG in docs/`);
+  }
+  const data = readFileSync(join(program, file));
+  mkdirSync(dirname(join(out, file)), { recursive: true });
+  writeFileSync(join(out, file), data);
+  return { address: `/${file}`, width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
+}
+
+/** The text of a page as it is, for agents. Only a link to a file that is not on the site goes to GitHub instead. */
+function plain(file: string) {
+  return readFileSync(join(program, file), 'utf8').replace(/(!?)\[([^\]]*)\]\(([^)\s]+)\)/g, (whole: string, shown: string, text: string, href: string) => {
+    if (shown) {
+      return whole;
+    }
+    const address = link(file, href);
+    return address.startsWith(settings.repository) ? `[${text}](${address})` : whole;
+  });
+}
+
+function markdown(file: string) {
+  const used = new Map<string, number>();
+  const marked = new Marked({
+    renderer: {
+      heading({ tokens, depth, text }) {
+        const name = slug(text.replace(/`/g, ''));
+        const count = used.get(name) ?? 0;
+        used.set(name, count + 1);
+        return `<h${depth} id="${name}${count ? `-${count}` : ''}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
+      },
+      link({ href, tokens }) {
+        return `<a href="${escape(link(file, href))}">${this.parser.parseInline(tokens)}</a>`;
+      },
+      image({ href, text }) {
+        const { address, width, height } = picture(file, href);
+        return `<span class="scroll" tabindex="0"><img src="${address}" width="${width}" height="${height}" alt="${escape(text)}"></span>`;
+      },
+      code({ text }) {
+        return `<pre tabindex="0"><code>${escape(text)}</code></pre>\n`;
+      },
+      table(token) {
+        const row = (cells: Tokens.TableCell[], tag: 'th' | 'td') => `<tr>${cells.map(c => `<${tag}${tag === 'th' ? ' scope="col"' : ''}>${this.parser.parseInline(c.tokens)}</${tag}>`).join('')}</tr>`;
+        return `<div class="scroll" tabindex="0">\n<table>\n<thead>${row(token.header, 'th')}</thead>\n<tbody>\n${token.rows.map(r => row(r, 'td')).join('\n')}\n</tbody>\n</table>\n</div>\n`;
+      },
+      html({ text }) {
+        throw new Error(`${file} has HTML in it: ${text}`);
+      },
+    },
+  });
+  return marked.parse(readFileSync(join(program, file), 'utf8'), { async: false }).trim();
+}
+
+const git = (...args: string[]) => execFileSync('git', ['-C', program, ...args], { encoding: 'utf8' }).trim();
+
+function docs() {
+  // A new page in docs/ must be put in its place, or left out on purpose.
+  const found = ['AGENTS.md', ...readdirSync(join(program, 'docs'), { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.md')).map(f => `docs/${f.replaceAll('\\', '/')}`)];
+  const known = [...pages.map(p => p.file), ...settings.leaveOut];
+  const lost = [...found.filter(f => !known.includes(f)), ...known.filter(f => !found.includes(f))];
+  if (lost.length) {
+    throw new Error(`pages.json, "leaveOut" in settings.json and the folder docs/ do not agree about: ${lost.join(', ')}`);
+  }
+
+  // The last commit that changed the docs. Work on the site alone does not move it.
+  const sources = ['--', 'docs', 'AGENTS.md'];
+  const commit = git('log', '-1', '--format=%H', ...sources);
+  const changed = git('status', '--porcelain', ...sources) !== '';
+  if (changed) {
+    console.warn('The docs have changes that are not committed.');
+  }
+  const built = `<p class="built">Built from commit <a href="${settings.repository}/commit/${commit}">${commit.slice(0, 7)}</a>${changed ? ', with changes that are not committed' : ''}.</p>`;
+
+  const heading = (file: string) => pick(readFileSync(join(program, file), 'utf8'), /^# (.+)$/m, file);
+  for (const page of pages) {
+    const list = pages.map(p => `<li><a href="${p.url}"${p === page ? ' aria-current="page"' : ''}>${escape(heading(p.file))}</a></li>`).join('\n');
+    const body = `<nav class="pages" aria-label="Docs">
+<details>
+<summary>All pages</summary>
+<ul>
+${list}
+</ul>
+</details>
+</nav>
+<article class="article">
+${markdown(page.file)}
+${built}
+</article>`;
+    write(`${page.url}index.html`, frame({ ...page, title: `${page.title} | Senn`, className: 'docs', body }));
+    // AGENTS.md links to docs/second-opinion.md, and that works from /agents.md too.
+    write(page.file === 'AGENTS.md' ? 'agents.md' : page.file, plain(page.file));
+  }
+}
+
+// ---- everything ----
+
+rmSync(out, { recursive: true, force: true });
+write('index.html', productPage());
+docs();
+write('404.html', frame({ url: '', title: 'Not found | Senn', description: 'There is no page at this address.', className: 'product', body: '<h1>There is no page here.</h1>\n<p><a href="/docs/">All docs</a></p>' }));
+for (const file of ['style.css', 'pictures', 'logo']) {
+  cpSync(join(here, file), join(out, file), { recursive: true });
+}
+// A browser reads no TypeScript. Node takes the types out, as it does with this file.
+write('copy.js', stripTypeScriptTypes(read('copy.ts')));
+cpSync(join(here, 'logo/favicon.ico'), join(out, 'favicon.ico'));
+const fonts = join(here, 'node_modules/@fontsource-variable');
+mkdirSync(join(out, 'fonts'));
+for (const kind of ['next', 'mono']) {
+  cpSync(join(fonts, `atkinson-hyperlegible-${kind}/files/atkinson-hyperlegible-${kind}-latin-wght-normal.woff2`), join(out, `fonts/atkinson-${kind}.woff2`));
+}
+cpSync(join(fonts, 'atkinson-hyperlegible-next/LICENSE'), join(out, 'fonts/LICENSE.txt'));
+if (madeUp) {
+  write('robots.txt', 'User-agent: *\nDisallow: /\n');
+} else {
+  cpSync(join(here, 'headers.txt'), join(out, '_headers'));
+  write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${settings.site}/sitemap.xml\n`);
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...pages.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
+}
+console.log(`Built ${out}`);

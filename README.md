@@ -4,11 +4,12 @@ The website of [Senn](https://github.com/senn-app/senn): one product page and th
 
 ## Build it
 
-It needs Node 22 or newer, and the program for the docs. The first line gets it into the folder `program`:
+It needs Node 24 or newer, and the program for the docs. The first line gets it into the folder `program`:
 
 ```
 git submodule update --init
 npm ci --ignore-scripts
+npm run types
 npm run build
 npm run check
 ```
@@ -20,6 +21,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
 `dist/` is the whole site. Nothing else goes online.
+
+The code is TypeScript. Node runs it as it is, so there is no step before the build. Node takes the types out but does not check them: `npm run types` does that, here, in `cloudflare/` and in `sketches/`. The only script on the page is `copy.ts`, and the build makes `dist/copy.js` from it.
 
 ## Where the docs come from
 
@@ -45,7 +48,7 @@ Then commit `program`, but only at [a commit that was cleared for the public](#o
 | The example note | `example-note.md`. The check compares each line, to its end, with the sentences of the program |
 | The first download | `release.json`. While `version` is empty, the page says that there is none |
 | The logo and the icons | `logo/` |
-| The picture for chats | `sketches/share.mjs`. It makes `logo/share.png`, 1200 x 630, from the logo and the heading |
+| The picture for chats | `sketches/share.ts`. It makes `logo/share.png`, 1200 x 630, from the logo and the heading |
 | The sketches | `sketches/*.excalidraw`, on [excalidraw.com](https://excalidraw.com). Each has a tall one for phones |
 
 After a change to a sketch or to `logo/favicon.svg`, make the pictures and icons again:
@@ -56,7 +59,9 @@ npm ci --ignore-scripts
 npm run draw
 ```
 
-After a change to `logo/logo.svg` or to the heading of the product page, make the picture for chats again, with `npm run share` as the last line. The heading stands in `sketches/share.mjs` a second time.
+After a change to `logo/logo.svg` or to the heading of the product page, make the picture for chats again, with `npm run share` as the last line. The heading stands in `sketches/share.ts` a second time.
+
+After a change to the code in `sketches/`, run `npm run types` there. No workflow does it.
 
 `npm run preview` shows the install block with a made-up release. It goes to `made-up-preview/`, says so on every page, and asks search engines to stay away. Never put it online.
 
@@ -74,7 +79,7 @@ npm ci --ignore-scripts
 npm run try
 ```
 
-Then, in a second terminal: `node check-online.mjs http://127.0.0.1:8787`.
+Then, in a second terminal: `node check-online.ts http://127.0.0.1:8787`.
 
 Beside the site there is a second, small Worker for getsenn.dev/hello. It has its own workflow, [`hello.yml`](.github/workflows/hello.yml), so that a mistake in one never stops the other. See [The hello](#the-hello).
 
@@ -137,11 +142,11 @@ These are set, there is nothing to do. The list says how, and why. Cloudflare ca
 | **SSL/TLS** > **Edge Certificates** | **Always Use HTTPS** | On |
 | **Web Analytics**, in the account | getsenn.dev > **Manage site** | **Disable**, if the site is in the list |
 
-After a change here, run `node check-online.mjs`. It needs a fresh `npm run build` of what is online.
+After a change here, run `node check-online.ts`. It needs a fresh `npm run build` of what is online.
 
 ### The test with AI tools
 
-Cloudflare's Browser integrity check stops callers without a `User-Agent`, or with an unusual one. That can hit an AI tool that reads `/agents.md`, and Senn when it asks the hello. `check-online.mjs` does not notice it, because it sends a name of its own. Test it on getsenn.dev: at a workers.dev address this check is always on.
+Cloudflare's Browser integrity check stops callers without a `User-Agent`, or with an unusual one. That can hit an AI tool that reads `/agents.md`, and Senn when it asks the hello. `check-online.ts` does not notice it, because it sends a name of its own. Test it on getsenn.dev: at a workers.dev address this check is always on.
 
 1. From a shell. Each line must say 200, only the one without a `User-Agent` may be refused:
 
@@ -199,6 +204,7 @@ The code is in [`cloudflare/hello/`](cloudflare/hello). To test it here, without
 ```
 cd cloudflare
 npm ci --ignore-scripts
+npm run types
 npm run test-hello
 npm run try-hello
 ```

@@ -2,11 +2,14 @@
   "name": "getsenn.dev",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "build": "node build.mjs",
-    "preview": "node build.mjs --made-up",
-    "check": "node check.mjs"
+    "build": "node build.ts",
+    "preview": "node build.ts --made-up",
+    "check": "node check.ts",
+    "types": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-mono": "6.0.0",
@@ -14,6 +17,8 @@
     "marked": "18.4.4"
   },
   "devDependencies": {
-    "html-validate": "11.30.0"
+    "@types/node": "24.19.5",
+    "html-validate": "11.30.0",
+    "typescript": "7.0.2"
   }
 }

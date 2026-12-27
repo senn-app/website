@@ -9,7 +9,7 @@ import wawoff2 from 'wawoff2';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const lines = ['A free checkup', 'for your Linux server'];
-const [width, height, margin] = [1200, 630, 96];
+const [width, height, margin] = [1200, 630, 96] as const;
 const [paper, ink] = ['#FFFFFF', '#17191A'];
 const logoHeight = 136;
 const size = 98;
@@ -20,12 +20,13 @@ const logo = readFileSync(join(here, '../logo/logo.svg'), 'utf8').replace('<svg 
 
 // As on the page: bold, 1.1 between the lines, and the letters a little closer together.
 const words = lines.map((line, i) => {
-    const down = height - margin - (lines.length - 1 - i) * size * 1.1;
-    const path = font.getPath(line, margin, down, size, { kerning: true, letterSpacing: -0.02 });
-    const right = path.getBoundingBox().x2;
-    if (right > width - margin)
-        throw new Error(`"${line}" is ${Math.ceil(right - width + margin)} too wide`);
-    return `<path d="${path.toPathData(1)}"/>`;
+  const down = height - margin - (lines.length - 1 - i) * size * 1.1;
+  const path = font.getPath(line, margin, down, size, { kerning: true, letterSpacing: -0.02 });
+  const right = path.getBoundingBox().x2;
+  if (right > width - margin) {
+    throw new Error(`"${line}" is ${Math.ceil(right - width + margin)} too wide`);
+  }
+  return `<path d="${path.toPathData(1)}"/>`;
 });
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="${paper}"/>${logo}<g fill="${ink}">${words.join('')}</g></svg>`;

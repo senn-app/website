@@ -1,0 +1,19 @@
+{
+  // Only a check: Node runs the files as they are, and takes the types out by itself.
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "module": "nodenext",
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "target": "es2024",
+    // The names of a browser are for copy.ts.
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": ["node"]
+  },
+  "include": ["*.ts"]
+}

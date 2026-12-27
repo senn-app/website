@@ -1,15 +1,20 @@
 {
   "name": "getsenn.dev-cloudflare",
   "private": true,
+  "type": "module",
   "scripts": {
     "try": "wrangler dev",
     "rehearse": "wrangler deploy --dry-run",
-    "test-hello": "node --test hello/test.mjs",
+    "test-hello": "node --test hello/test.ts",
+    "types": "tsc --noEmit && tsc --noEmit --project hello",
     "try-hello": "wrangler dev --config hello/wrangler.jsonc",
     "rehearse-hello": "wrangler deploy --dry-run --config hello/wrangler.jsonc"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261210.1",
+    "@types/node": "24.19.5",
     "miniflare": "5.20261217.1",
+    "typescript": "7.0.2",
     "wrangler": "4.177.0"
   }
 }
