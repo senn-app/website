@@ -3,9 +3,13 @@
   "private": true,
   "scripts": {
     "try": "wrangler dev",
-    "rehearse": "wrangler deploy --dry-run"
+    "rehearse": "wrangler deploy --dry-run",
+    "test-hello": "node --test hello/test.mjs",
+    "try-hello": "wrangler dev --config hello/wrangler.jsonc",
+    "rehearse-hello": "wrangler deploy --dry-run --config hello/wrangler.jsonc"
   },
   "devDependencies": {
+    "miniflare": "5.20261217.1",
     "wrangler": "4.177.0"
   }
 }

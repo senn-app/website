@@ -1,0 +1,88 @@
+name: Test the hello and put it online
+
+# Apart from the site: a mistake here never stops the site, and the other way round.
+on:
+  pull_request:
+    paths: ['cloudflare/**', '.github/workflows/hello.yml']
+  push:
+    branches: [main]
+    paths: ['cloudflare/**', '.github/workflows/hello.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned to a full commit hash. The version behind it is only for the reader.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install
+        working-directory: cloudflare
+        run: npm ci --ignore-scripts
+
+      - name: Test
+        working-directory: cloudflare
+        run: npm run test-hello
+
+      - name: Rehearse the upload
+        working-directory: cloudflare
+        run: npm run rehearse-hello
+
+  upload:
+    name: Put online
+    # Only what passed the tests, and only from main. Without the account ID nothing is uploaded.
+    needs: test
+    if: github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: cloudflare
+      url: https://getsenn.dev/hello/weeks.json
+    # One after the other, and never stopped halfway.
+    concurrency:
+      group: hello
+      cancel-in-progress: false
+    env:
+      WRANGLER_SEND_METRICS: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install Wrangler
+        working-directory: cloudflare
+        run: npm ci --ignore-scripts
+
+      # The only step that sees the token.
+      - name: Upload
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --no-install wrangler deploy --config hello/wrangler.jsonc --message "$GITHUB_SHA"
+
+      # When this fails, the new version is online all the same. It means: go and look. Without a version nothing is counted.
+      - name: Ask it once
+        run: |
+          look() { curl --fail --silent --show-error --max-time 10 "https://getsenn.dev$1" | tee /dev/stderr | grep --quiet --extended-regexp "$2"; }
+          for _ in 1 2 3 4 5 6; do
+            sleep 10
+            if look /hello '^\{"newest":(null|"[0-9.]+"),"security":(true|false)\}$' &&
+              look /hello/weeks.json '^\{"what":"Weekly check-ins, not installs'; then exit 0; fi
+          done
+          exit 1

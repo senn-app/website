@@ -1,0 +1,50 @@
+name: Keep the numbers of the hello
+
+# Every Monday, when a week is over: copies the public table into numbers/weeks.json and proposes it as a pull request.
+# It needs no secret. The table is public, and GitHub gives each run a key for this repository only.
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keep:
+    name: Copy the table
+    if: vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # The branch can be ahead of main when nobody merged for a while.
+      - name: Take the numbers we have, and add the new ones
+        run: |
+          if git fetch --depth 1 origin numbers; then git checkout FETCH_HEAD -- numbers; fi
+          node cloudflare/hello/keep.mjs
+
+      - name: Propose them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add --all
+          if git diff --cached --quiet; then echo 'Nothing new.'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --force-create numbers
+          git commit --message 'The weekly check-ins up to last week'
+          git push --force origin numbers
+          if [ "$(gh pr list --head numbers --state open --json number --jq length)" = 0 ]; then
+            gh pr create --base main --head numbers --title 'The weekly check-ins up to last week' \
+              --body 'A copy of https://getsenn.dev/hello/weeks.json. Merge it now or later: next week the same pull request gets the new rows.'
+          fi

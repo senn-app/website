@@ -1,0 +1,15 @@
+{
+	// The small Worker behind getsenn.dev/hello. The site is another one, in ../wrangler.jsonc.
+	"name": "getsenn-hello",
+	"main": "worker.mjs",
+	"compatibility_date": "2026-12-17",
+	// The table. The first upload creates it, there is nothing to set up. Never write "deleted" here: that deletes the numbers.
+	"durable_objects": { "bindings": [{ "name": "HELLO", "class_name": "Hello" }] },
+	"exports": { "Hello": { "type": "durable-object", "storage": "sqlite" } },
+	// No second public address. The route is set once in the dashboard: this way the token for the upload needs no rights on the domain.
+	"workers_dev": false,
+	"preview_urls": false,
+	// No logs of calls. A new Worker has them on, and every upload switches them off again.
+	"observability": { "enabled": false },
+	"send_metrics": false
+}

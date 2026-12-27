@@ -76,24 +76,39 @@ npm run try
 
 Then, in a second terminal: `node check-online.mjs http://127.0.0.1:8787`.
 
+Beside the site there is a second, small Worker for getsenn.dev/hello. It has its own workflow, [`hello.yml`](.github/workflows/hello.yml), so that a mistake in one never stops the other. See [The hello](#the-hello).
+
 ### Once, before the first time
 
-Until step 8 nothing is uploaded. Only step 7 creates a secret.
+Until step 12 nothing is uploaded. Only step 10 creates a secret. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
 
-1. **Both repositories are public**, senn-app/senn and this one, and this work is on `main`. The free GitHub plan has environments with secrets for public repositories only. The workflow cannot read senn-app/senn before that, and fails.
-2. **The Worker.** In the Cloudflare dashboard: **Workers & Pages** > **Create application** > the **Hello World** template. Name it `getsenn-dev`, exactly so, and select **Deploy**. A token for one Worker needs a Worker that exists.
-3. **The switches**, in the domain getsenn.dev. See [the list below](#switches).
-4. **www.** In the domain:
+1. **The program's new repository.** senn-app/senn is public, as a new repository with one first commit. The commit that `program` points to does not exist there, so every build fails until it is moved. In this repository:
+
+   ```
+   git submodule update --init --remote program
+   npm run build
+   npm run check
+   git commit -m "The docs come from the new repository" program
+   ```
+
+   The link "Built from commit" on the docs pages then leads to a commit that exists. It comes from the build, there is nothing to change by hand.
+2. **This repository is public**, and this work is on `main`. The free GitHub plan has environments with secrets for public repositories only.
+3. **The two Workers.** In the Cloudflare dashboard: **Workers & Pages** > **Create application** > the **Hello World** template. Name it `getsenn-dev`, exactly so, and select **Deploy**. Then the same again with the name `getsenn-hello`. A token for single Workers needs Workers that exist.
+4. **The switches**, in the domain getsenn.dev. See [the list below](#switches).
+5. **www.** In the domain:
    - **DNS** > **Records**: add an `A` record, name `www`, address `192.0.2.0`, **Proxied**. The address is a placeholder.
    - **Rules** > **Overview** > **Create rule** > **Redirect Rule**, with **Wildcard pattern**. **Request URL**: `http*://www.getsenn.dev/*`. **Target URL**: `https://getsenn.dev/${2}`. **Status code**: `301`. **Preserve query string**: on. Then **Deploy**.
-5. **The domain.** **Workers & Pages** > `getsenn-dev` > **Settings** > **Domains & Routes** > **Add** > **Custom Domain**: `getsenn.dev`, then **Add Custom Domain**. If the domain has a `CNAME` record for `getsenn.dev` itself, delete that first. Until step 9 the address says "Hello World".
-6. **The place for the secret.** On GitHub, in this repository: **Settings** > **Environments** > **New environment**, name `cloudflare`. Under **Deployment branches** choose **Selected branches and tags** and add `main`. Then select **Add environment secret**, type the name `CLOUDFLARE_API_TOKEN`, and leave this tab open.
-7. **The secret.** In a second tab, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
-   - Scope: **Specified Workers**, and there only `getsenn-dev`. Permission: **Individual Workers**, **Editor**. Nothing else.
-   - **Token expiration**: **1 year**. When it is over, uploads fail and the site stays as it is.
-   - **Review token** > **Create token**. Cloudflare shows it once. Copy it straight into the tab from step 6 and save it there. It goes into no chat, no file and no mail.
-8. **The switch for the upload.** In Cloudflare, copy the **Account ID** from **Workers & Pages** > **Account Details**. It is no secret. On GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `CLOUDFLARE_ACCOUNT_ID`.
-9. **Start.** On GitHub: **Actions** > **Check and put online** > **Run workflow**. When it is green, the site is online and is what we built.
+6. **The domain.** **Workers & Pages** > `getsenn-dev` > **Settings** > **Domains & Routes** > **Add** > **Custom Domain**: `getsenn.dev`, then **Add Custom Domain**. If the domain has a `CNAME` record for `getsenn.dev` itself, delete that first. Until step 13 the address says "Hello World".
+7. **The address of the hello.** **Workers & Pages** > `getsenn-hello` > **Settings** > **Domains & Routes** > **Add** > **Route**. Zone: `getsenn.dev`. Route: `getsenn.dev/hello*`, with the star, because without it the part after `?` does not match. If the form asks what happens over the daily limit, choose **Fail open**. Then **Add route**.
+8. **The brake.** In the domain: **Security** > **Security rules** > **Create rule** > **Rate limiting rules**. When **URI Path** starts with `/hello`, with the same **IP**, more than `10` requests in `10 seconds`: **Block**, for `10 seconds`. Then **Deploy**. The free plan has one such rule. It stops a single machine from using up the free calls of a day.
+9. **The place for the secret.** On GitHub, in this repository: **Settings** > **Environments** > **New environment**, name `cloudflare`. Under **Deployment branches** choose **Selected branches and tags** and add `main`. Then select **Add environment secret**, type the name `CLOUDFLARE_API_TOKEN`, and leave this tab open.
+10. **The secret.** In a second tab, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
+    - Scope: **Specified Workers**, and there only `getsenn-dev` and `getsenn-hello`. Permission: **Individual Workers**, **Editor**. Nothing else.
+    - **Token expiration**: **1 year**. When it is over, uploads fail, and the site and the hello stay as they are.
+    - **Review token** > **Create token**. Cloudflare shows it once. Copy it straight into the tab from step 9 and save it there. It goes into no chat, no file and no mail.
+11. **The weekly copy of the numbers.** On GitHub: **Settings** > **Actions** > **General** > **Workflow permissions**: turn on **Allow GitHub Actions to create and approve pull requests**, then **Save**. If it is grey, turn it on in the settings of the organisation first.
+12. **The switch for the upload.** In Cloudflare, copy the **Account ID** from **Workers & Pages** > **Account Details**. It is no secret. On GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `CLOUDFLARE_ACCOUNT_ID`.
+13. **Start.** On GitHub: **Actions** > **Check and put online** > **Run workflow**, and then **Test the hello and put it online** > **Run workflow**. When both are green, the site and the hello are online. Until the first release has its [`versions.json`](#the-file-of-a-release), the hello answers that it knows no version, and counts nothing.
 
 ### Switches
 
@@ -118,19 +133,82 @@ After a change here, run `node check-online.mjs`. It needs a fresh `npm run buil
 
 ### Logs
 
-A new Worker keeps logs of its visits, called Workers Logs. Ours does not: `observability` in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) switches them off with every upload. The "Hello World" from step 2 still has them, until step 9.
+A new Worker keeps logs of its visits, called Workers Logs. Ours does not: `observability` in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) switches them off with every upload. The "Hello World" from step 3 still has them, until step 13. The same goes for `getsenn-hello`, with [its own setup](cloudflare/hello/wrangler.jsonc).
 
 To see that they are off, after an upload: **Workers & Pages** > `getsenn-dev` > **Settings** > **Observability**. If somebody switches them on there, they stay on until the next upload.
 
 ### Go back to the version before
 
-In Cloudflare: **Workers & Pages** > `getsenn-dev` > **Deployments** > the three dots beside the version > **Rollback**. No build is needed. Then take the change back on `main` too, because the next upload comes from there.
+In Cloudflare: **Workers & Pages** > `getsenn-dev` > **Deployments** > the three dots beside the version > **Rollback**. No build is needed. Then take the change back on `main` too, because the next upload comes from there. The same works for `getsenn-hello`, but not back to its "Hello World". It does not touch the numbers.
 
 ### When the docs change
 
 Dependabot looks at senn-app/senn once a week. When there is something new, it opens a pull request that moves `program` to the newest commit. The check runs on it, and nothing goes online until a person merges it. It also comes when only code changed. For something urgent, do it by hand as in [Where the docs come from](#where-the-docs-come-from).
 
 A new page in `docs/` makes that check fail until it is in `pages.json`.
+
+## The hello
+
+Once a week Senn asks `https://getsenn.dev/hello?v=0.3.0&age=2` for the newest version. `age` goes from 1 to 4, for how long it has run on that server. The answer:
+
+```
+{"newest":"0.3.1","security":true}
+```
+
+`security` says whether any version newer than the caller's fixes a security bug. When we know no version, `newest` is `null`, and Senn goes on without it.
+
+Each such call counts one row up: week, version, age, count. Everybody can read the table at <https://getsenn.dev/hello/weeks.json>, with the weeks that are over. The numbers are weekly check-ins, not installs.
+
+The code is in [`cloudflare/hello/`](cloudflare/hello). To test it here, without an account, and to run it on http://127.0.0.1:8787/hello:
+
+```
+cd cloudflare
+npm ci --ignore-scripts
+npm run test-hello
+npm run try-hello
+```
+
+The tests use `miniflare`. Its version in `cloudflare/package.json` is the one that `wrangler` brings along: change both together.
+
+### The file of a release
+
+The hello learns of a release from the file `versions.json`, attached to the newest release of senn-app/senn. It has every version that was ever released, in any order:
+
+```
+[
+  { "version": "0.3.1", "security": true },
+  { "version": "0.3.0", "security": false }
+]
+```
+
+- `version` is three numbers, as `senn version` prints it. `security` is `true` when that version fixes a security bug.
+- The hello asks for it at most once an hour. If GitHub does not answer, or anything in the file is wrong, the last good one stays.
+- GitHub offers the file as `releases/latest/download/versions.json`. A draft or a pre-release is not "latest".
+
+### What is kept
+
+| Who | What | How long |
+|---|---|---|
+| We, in the hello | The table: week, version, age, count. And the last good `versions.json`. No address, no user agent, no country, no time | For good |
+| We, in this repository | A copy of the public table in `numbers/weeks.json` | For good |
+| Cloudflare, by itself | A sample of the requests to getsenn.dev, with address, user agent, country and time. This is for the whole domain, and we found no switch for it | Up to 31 days |
+| | What the brake or another security rule stopped, with the address | Up to 31 days |
+| | How many calls came in when, without addresses | About a month |
+| | Earlier states of the table. Whoever has the account can go back to any moment and see how a number grew. This has no switch either | 30 days |
+
+The logs of both Workers are [off](#logs).
+
+### What a stranger can do
+
+- **Make the numbers too high.** Whoever sends calls is counted. We could only stop that with an id or by keeping addresses, and we want neither. The table says so itself. Nobody can write a word into it: only released versions and 1 to 4 count.
+- **Use up the free calls**, 100,000 a day for the whole account. Then Senn gets no answer until midnight UTC and goes on without it, and those check-ins are missing. The site stays online, because its files do not count. The brake stops one machine, not many.
+- It never costs money. The free plan stops, it does not charge.
+
+### If the account at Cloudflare is lost
+
+Every Monday the workflow [`hello-numbers.yml`](.github/workflows/hello-numbers.yml) copies the public table and proposes it as a pull request. It needs no secret. Not merged is not lost: the same pull request takes the next weeks too. With a new account, a new and empty table takes nothing away from the file. Only the running week is gone.
+
+GitHub stops this workflow after 60 days without any activity in the repository, and says so. Then: **Actions** > **Keep the numbers of the hello** > **Enable workflow**.
 
 ## Licence
 
