@@ -3,5 +3,5 @@
   "program": "program",
   "repository": "https://github.com/senn-app/senn",
   "branch": "main",
-  "leaveOut": ["docs/adapters/claude-lab.md", "docs/style.md", "docs/dependencies.md", "docs/plugins.md", "docs/sketches/README.md"]
+  "leaveOut": ["docs/style.md", "docs/dependencies.md", "docs/plugins.md", "docs/sketches/README.md"]
 }
