@@ -2,5 +2,3 @@ node_modules/
 # What the build makes. Only dist/ is ever put online.
 /dist/
 /made-up-preview/
-# A checkout of senn-app/senn, or a link to one
-/program

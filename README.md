@@ -4,10 +4,10 @@ The website of [Senn](https://github.com/senn-app/senn): one product page and th
 
 ## Build it
 
-It needs Node 22 or newer, and a checkout of the program for the docs:
+It needs Node 22 or newer, and the program for the docs. The first line gets it into the folder `program`:
 
 ```
-git clone https://github.com/senn-app/senn program
+git submodule update --init
 npm ci --ignore-scripts
 npm run build
 npm run check
@@ -23,7 +23,17 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 ## Where the docs come from
 
-From `docs/` and `AGENTS.md` in the checkout of the program. They are never copied into this repository. The checkout can be anywhere: `program` in `settings.json` names the folder, and the variable `SENN_PROGRAM` wins over it. Each page says at its end which commit it was built from.
+From `docs/` and `AGENTS.md` in the checkout of the program. They are never copied into this repository. The folder `program` is a git submodule: this repository only notes which commit of the program it uses. Each page says at its end the last commit that changed the docs.
+
+To take the newest docs, and look at them before they go online:
+
+```
+git submodule update --remote program
+npm run build
+npm run check
+```
+
+Then commit `program`. To try docs from another folder, name it in the variable `SENN_PROGRAM`.
 
 `pages.json` holds the order, the address, the title and the description of each page. A new file in `docs/` stops the build until it is in there, or under `leaveOut` in `settings.json`.
 

@@ -1,0 +1,4 @@
+[submodule "program"]
+	path = program
+	url = https://github.com/senn-app/senn.git
+	branch = main
