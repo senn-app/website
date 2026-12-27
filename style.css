@@ -85,6 +85,7 @@ pre code { font-size: inherit; }
 .product .note .title { margin-top: 0.75rem; font-weight: 700; }
 .product .note .title:first-child { margin-top: 0; }
 .note code { overflow-wrap: anywhere; }
+.product .after { margin: 1.25rem 0 0; }
 .flag { white-space: nowrap; }
 .command { position: relative; padding-right: 5.5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .command button {
