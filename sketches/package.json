@@ -1,0 +1,12 @@
+{
+  "name": "getsenn.dev-sketches",
+  "private": true,
+  "type": "module",
+  "scripts": { "draw": "node draw.mjs" },
+  "dependencies": {
+    "@excalidraw/utils": "0.1.10",
+    "@resvg/resvg-js": "2.6.2",
+    "jsdom": "31.3.0",
+    "opentype.js": "2.0.2"
+  }
+}

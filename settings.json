@@ -1,0 +1,7 @@
+{
+  "site": "https://getsenn.dev",
+  "program": "program",
+  "repository": "https://github.com/senn-app/senn",
+  "branch": "main",
+  "leaveOut": ["docs/style.md", "docs/dependencies.md", "docs/sketches/README.md"]
+}

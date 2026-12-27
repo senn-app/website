@@ -1,0 +1,256 @@
+// Builds the site into dist/. `node build.mjs --made-up` builds the preview of a release instead, into made-up-preview/.
+// The two never mix: which values go where is fixed here, and there is no option for the folder.
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Marked } from 'marked';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const read = file => readFileSync(join(here, file), 'utf8');
+const json = file => JSON.parse(read(file));
+
+const settings = json('settings.json');
+const pages = json('pages.json');
+const madeUp = process.argv.includes('--made-up');
+const release = json(madeUp ? 'release.made-up.json' : 'release.json');
+const out = join(here, madeUp ? 'made-up-preview' : 'dist');
+/** A checkout of the program, with docs/ and AGENTS.md in it. */
+const program = resolve(here, process.env.SENN_PROGRAM || settings.program);
+if (!existsSync(join(program, 'AGENTS.md')))
+    throw new Error(`No AGENTS.md in ${program}. Put a checkout of ${settings.repository} there, or name another folder in SENN_PROGRAM or settings.json`);
+
+const escape = text => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const write = (file, text) => {
+    mkdirSync(dirname(join(out, file)), { recursive: true });
+    writeFileSync(join(out, file), text);
+};
+const command = text => `<pre class="command"><code>${escape(text)}</code></pre>`;
+
+// ---- the frame around every page ----
+
+const [, , logoAcross, logoDown] = read('logo/logo.svg').match(/viewBox="([^"]+)"/)[1].split(/[ ,]+/);
+const logoWidth = Math.round(40 * logoAcross / logoDown);
+/** 1200 x 630. While the file is not there, no page names one. */
+const hasShare = existsSync(join(here, 'logo/share.png'));
+
+function frame({ url, title, description, className, body }) {
+    const address = settings.site + url;
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escape(title)}</title>
+<meta name="description" content="${escape(description)}">
+${madeUp || !url ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${address}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Senn">
+<meta property="og:url" content="${address}">
+<meta property="og:title" content="${escape(title)}">
+<meta property="og:description" content="${escape(description)}">
+<meta name="twitter:card" content="${hasShare ? 'summary_large_image' : 'summary'}">${hasShare ? `
+<meta property="og:image" content="${settings.site}/logo/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Senn">` : ''}`}
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/logo/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
+<link rel="preload" href="/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/copy.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#text">Skip to the text</a>
+${madeUp ? '<p class="made-up">Preview for us. The release on this page is made up: version, addresses, file names and key.</p>\n' : ''}<header class="top">
+<a class="home" href="/"><img src="/logo/logo.svg" alt="Senn" width="${logoWidth}" height="40"></a>
+<nav aria-label="Site"><a href="/docs/">Docs</a><a href="${settings.repository}">GitHub</a></nav>
+</header>
+<main id="text" class="${className}">
+${body}
+</main>
+<footer class="bottom">
+<p class="links"><a href="${settings.repository}">GitHub</a> <a href="/docs/">Docs</a></p>
+<p>Found a security problem? <a href="mailto:security@getsenn.dev">security@getsenn.dev</a></p>
+</footer>
+</body>
+</html>
+`;
+}
+
+// ---- the product page ----
+
+function install() {
+    if (!release.version)
+        return `<p>The first download is not out yet. Until then you can build it from source. That needs the .NET 11 SDK, and gcc or clang.</p>
+${command(`git clone ${settings.repository}
+cd senn
+dotnet publish src/Checkup -c Release -r linux-x64 -o bin
+bin/senn checkup`)}`;
+
+    for (const key of ['download', 'checksums', 'signature', 'signer', 'publicKey'])
+        if (!release[key])
+            throw new Error(`The release has a version and no "${key}"`);
+    if (!release.files.length)
+        throw new Error('The release has a version and no files');
+    const { download, checksums, signature, signer, publicKey, files } = release;
+    const several = files.length > 1;
+    const perFile = make => files.map(f => (several ? `<p>${escape(f.for)}:</p>\n` : '') + command(make(f))).join('\n');
+    return `<p>Download version ${escape(release.version)}, with its checksums and our signature:</p>
+${perFile(f => [f.name, checksums, signature].map(name => `curl -fLO ${download}/${name}`).join('\n'))}
+<p>Check that the checksums are signed by us. It must say "Good":</p>
+${command(`echo '${signer} ${publicKey}' > senn.signers
+ssh-keygen -Y verify -f senn.signers -I ${signer} -n file -s ${signature} < ${checksums}`)}
+<p>Compare the checksum. It must say "OK":</p>
+${command(`sha256sum --check --ignore-missing ${checksums}`)}
+<p>Make it executable, put it in your own folder for programs, and run it. It needs no sudo:</p>
+${perFile(f => `chmod +x ${f.name}
+mkdir -p ~/.local/bin
+mv ${f.name} ~/.local/bin/senn
+~/.local/bin/senn checkup`)}
+<p>On most servers <code>senn checkup</code> is enough after you sign in again.</p>`;
+}
+
+/** Each line of the note is a block of its own, so that a long one goes on under its own beginning. */
+function note() {
+    const lines = read('example-note.md').trim().split('\n').map(line => {
+        const kind = /^#/.test(line) ? 'title' : /^\d/.test(line) ? 'in3' : /^ {3}/.test(line) ? 'in3' : /^(- | {2})/.test(line) ? 'in2' : 'in0';
+        return `<span class="${kind}">${escape(line)}\n</span>`;
+    });
+    return `<pre class="note"><code>${lines.join('')}</code></pre>`;
+}
+
+function productPage() {
+    const values = { site: settings.site, install: install(), note: note() };
+    for (const [name, file] of [['wide', 'looks-after-wide'], ['tall', 'looks-after-tall'], ['dimmer-wide', 'dimmer-wide'], ['dimmer-tall', 'dimmer-tall']]) {
+        const svg = read(`pictures/${file}.svg`);
+        for (const side of ['width', 'height'])
+            values[`${name}-${side}`] = Math.round(parseFloat(svg.match(new RegExp(` ${side}="([\\d.]+)`))[1]));
+    }
+    const body = read('product.html').trim().replace(/\{\{([\w-]+)\}\}/g, (_, key) => {
+        if (!(key in values))
+            throw new Error(`product.html asks for {{${key}}}`);
+        return values[key];
+    });
+    // A flag such as --why stays in one piece at the end of a line.
+    const whole = body.replace(/<pre class="command">.*?<\/pre>/gs, block => block.replace(/(?<=\s)--?[a-z][a-z-]*/g, '<span class="flag">$&</span>'));
+    // What the page promises is what the documentation promises, word for word.
+    const never = readFileSync(join(program, 'docs/what-it-never-does.md'), 'utf8');
+    for (const [, line] of body.slice(body.indexOf('id="never"')).matchAll(/<li>(.*?)<\/li>/g))
+        if (!never.includes(`- ${line}`))
+            throw new Error(`"${line}" is not in what-it-never-does.md`);
+    return frame({
+        url: '/', className: 'product', body: whole,
+        title: 'Senn: see what is out of date and open on your Linux server',
+        description: 'A free, open-source command-line tool for a Linux server or VPS you run yourself. It lists waiting updates, open ports and what it could not see, and it changes nothing.',
+    });
+}
+
+// ---- the docs ----
+
+/** The name GitHub gives a heading, so that links with # work in both places. */
+const slug = text => text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-');
+
+function link(from, href) {
+    if (/^(https?:|mailto:|#)/.test(href))
+        return href;
+    const [path, anchor] = href.split('#');
+    const file = posix.normalize(posix.join(posix.dirname(from), path));
+    const page = pages.find(p => p.file === file);
+    if (page)
+        return page.url + (anchor ? `#${anchor}` : '');
+    if (file.startsWith('..') || !existsSync(join(program, file)))
+        throw new Error(`${from} links to ${href}, and there is no such file`);
+    return `${settings.repository}/blob/${settings.branch}/${file}${anchor ? `#${anchor}` : ''}`;
+}
+
+function markdown(file) {
+    const used = new Map();
+    const marked = new Marked({
+        renderer: {
+            heading({ tokens, depth, text }) {
+                const name = slug(text.replace(/`/g, ''));
+                const count = used.get(name) ?? 0;
+                used.set(name, count + 1);
+                return `<h${depth} id="${name}${count ? `-${count}` : ''}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
+            },
+            link({ href, tokens }) {
+                return `<a href="${escape(link(file, href))}">${this.parser.parseInline(tokens)}</a>`;
+            },
+            code({ text }) {
+                return `<pre tabindex="0"><code>${escape(text)}</code></pre>\n`;
+            },
+            table(token) {
+                const row = (cells, tag) => `<tr>${cells.map(c => `<${tag}${tag === 'th' ? ' scope="col"' : ''}>${this.parser.parseInline(c.tokens)}</${tag}>`).join('')}</tr>`;
+                return `<div class="scroll" tabindex="0">\n<table>\n<thead>${row(token.header, 'th')}</thead>\n<tbody>\n${token.rows.map(r => row(r, 'td')).join('\n')}\n</tbody>\n</table>\n</div>\n`;
+            },
+            html({ text }) {
+                throw new Error(`${file} has HTML in it: ${text}`);
+            },
+        },
+    });
+    return marked.parse(readFileSync(join(program, file), 'utf8')).trim();
+}
+
+const git = (...args) => execFileSync('git', ['-C', program, ...args], { encoding: 'utf8' }).trim();
+
+function docs() {
+    // A new page in docs/ must be put in its place, or left out on purpose.
+    const found = ['AGENTS.md', ...readdirSync(join(program, 'docs'), { recursive: true }).filter(f => f.endsWith('.md')).map(f => `docs/${f.replaceAll('\\', '/')}`)];
+    const known = [...pages.map(p => p.file), ...settings.leaveOut];
+    const lost = [...found.filter(f => !known.includes(f)), ...known.filter(f => !found.includes(f))];
+    if (lost.length)
+        throw new Error(`pages.json, "leaveOut" in settings.json and the folder docs/ do not agree about: ${lost.join(', ')}`);
+
+    // The last commit that changed the docs. Work on the site alone does not move it.
+    const sources = ['--', 'docs', 'AGENTS.md'];
+    const commit = git('log', '-1', '--format=%H', ...sources);
+    const changed = git('status', '--porcelain', ...sources) !== '';
+    if (changed)
+        console.warn('The docs have changes that are not committed.');
+    const built = `<p class="built">Built from commit <a href="${settings.repository}/commit/${commit}">${commit.slice(0, 7)}</a>${changed ? ', with changes that are not committed' : ''}.</p>`;
+
+    const heading = page => readFileSync(join(program, page.file), 'utf8').match(/^# (.+)$/m)[1];
+    for (const page of pages) {
+        const list = pages.map(p => `<li><a href="${p.url}"${p === page ? ' aria-current="page"' : ''}>${escape(heading(p))}</a></li>`).join('\n');
+        const body = `<nav class="pages" aria-label="Docs">
+<details>
+<summary>All pages</summary>
+<ul>
+${list}
+</ul>
+</details>
+</nav>
+<article class="article">
+${markdown(page.file)}
+${built}
+</article>`;
+        write(`${page.url}index.html`, frame({ ...page, title: `${page.title} | Senn`, className: 'docs', body }));
+        // As they are, for agents. AGENTS.md links to docs/second-opinion.md, and that works from /agents.md too.
+        cpSync(join(program, page.file), join(out, page.file === 'AGENTS.md' ? 'agents.md' : page.file));
+    }
+}
+
+// ---- everything ----
+
+rmSync(out, { recursive: true, force: true });
+write('index.html', productPage());
+docs();
+write('404.html', frame({ url: '', title: 'Not found | Senn', description: 'There is no page at this address.', className: 'product', body: '<h1>There is no page here.</h1>\n<p><a href="/docs/">All docs</a></p>' }));
+for (const file of ['style.css', 'copy.js', 'pictures', 'logo'])
+    cpSync(join(here, file), join(out, file), { recursive: true });
+cpSync(join(here, 'logo/favicon.ico'), join(out, 'favicon.ico'));
+const fonts = join(here, 'node_modules/@fontsource-variable');
+mkdirSync(join(out, 'fonts'));
+for (const kind of ['next', 'mono'])
+    cpSync(join(fonts, `atkinson-hyperlegible-${kind}/files/atkinson-hyperlegible-${kind}-latin-wght-normal.woff2`), join(out, `fonts/atkinson-${kind}.woff2`));
+cpSync(join(fonts, 'atkinson-hyperlegible-next/LICENSE'), join(out, 'fonts/LICENSE.txt'));
+if (madeUp) {
+    write('robots.txt', 'User-agent: *\nDisallow: /\n');
+} else {
+    cpSync(join(here, 'headers.txt'), join(out, '_headers'));
+    write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${settings.site}/sitemap.xml\n`);
+    write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...pages.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
+}
+console.log(`Built ${out}`);
