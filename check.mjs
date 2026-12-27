@@ -77,11 +77,19 @@ for (const line of example.split('\n').filter(l => l.trim())) {
     else if (line.startsWith('**')) good = said(text.replace(/^\*\*(.*): \d+\*\*$/, '$1'), /^kind\./);
     else if (line.startsWith('#')) good = said(text, /^(title|section\.\w+)$/);
     else if (/^\d+\. /.test(line)) good = said(text, /^rule\.R-(?!UPD|HOUSE|BLIND)/);
-    else if (/^- /.test(line)) good = said(text, /^rule\.R-(SECRET|UPD-01)/) ?? text.split(/: |(?<=socket)\. /).every(part => probes.includes(part));
+    else if (/^- /.test(line)) good = said(text, /^rule\.R-(SECRET|UPD-01)/) ?? text.replace(/\.$/, '').split(': ').every(part => probes.includes(`"${part}"`));
     else good = said(text, /^(opening|all)\./);
     if (!good)
         wrong('example-note.md', `the program does not say: ${line}`);
 }
+
+// The page shows these words and no Markdown, and the answer below it is to a finding in it.
+const shown = readFileSync(join(root, 'index.html'), 'utf8').match(/<div class="note">(.*?)<\/div>/s)?.[1] ?? '';
+if (/[`#]|\*\*/.test(shown))
+    wrong('index.html', 'the example shows Markdown signs');
+const answered = front.match(/senn answer (\w+)/)?.[1];
+if (!answered || !shown.includes(`<code>${answered}`))
+    wrong('index.html', `answers ${answered}, and the example has no such finding`);
 
 console.log(problems.length ? problems.join('\n') : `Good: ${pages.size} pages, ${size} bytes at most for a first visit.`);
 process.exitCode = problems.length ? 1 : 0;

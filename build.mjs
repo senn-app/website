@@ -112,13 +112,13 @@ mv ${f.name} ~/.local/bin/senn
 <p>On most servers <code>senn checkup</code> is enough after you sign in again.</p>`;
 }
 
-/** Each line of the note is a block of its own, so that a long one goes on under its own beginning. */
+/** The words of the note, set as text: the signs of its Markdown become headings, paragraphs and code. */
 function note() {
-    const lines = read('example-note.md').trim().split('\n').map(line => {
-        const kind = /^#/.test(line) ? 'title' : /^\d/.test(line) ? 'in3' : /^ {3}/.test(line) ? 'in3' : /^(- | {2})/.test(line) ? 'in2' : 'in0';
-        return `<span class="${kind}">${escape(line)}\n</span>`;
+    const lines = read('example-note.md').split('\n').filter(line => line.trim()).map(line => {
+        const text = escape(line.replace(/^(#+|\d+\.|-)? */, '')).replace(/`([^`]+)`/g, '<code>$1</code>');
+        return `<p${line.startsWith('#') ? ' class="title"' : ''}>${text}</p>`;
     });
-    return `<pre class="note"><code>${lines.join('')}</code></pre>`;
+    return `<div class="note">\n${lines.join('\n')}\n</div>`;
 }
 
 function productPage() {
@@ -143,7 +143,7 @@ function productPage() {
     return frame({
         url: '/', className: 'product', body: whole,
         title: 'Senn: see what is out of date and open on your Linux server',
-        description: 'A free, open-source command-line tool for a Linux server or VPS you run yourself. It lists waiting updates, open ports and what it could not see, and it changes nothing.',
+        description: 'Senn is a small, free program you run on your own Linux server or VPS. It tells you in plain words what is out of date, which ports are open to the world, and what it could not see.',
     });
 }
 

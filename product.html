@@ -1,7 +1,7 @@
 <h1>You deploy the "herd". <span>Senn looks after it.</span></h1>
 
 <p>Getting an app onto a server is the fun part. Looking after it is not: the updates wait, and nobody remembers why that port is open.</p>
-<p>Senn looks at your server and tells you in plain words what is out of date, what is open to the world, and what it could not see.</p>
+<p>Senn is a small program you run on your own Linux server. It tells you in plain words what is out of date, what is open to the world, and what it could not see.</p>
 <p>Today it only looks. It changes nothing.</p>
 
 <figure class="sheet">
@@ -28,7 +28,7 @@
 <h2 id="use">Use it</h2>
 <p><code>senn checkup</code> looks at the server and prints a note. Each finding says what could be done.</p>
 <p>Is something meant to be so? Tell it once, and it stops asking:</p>
-<pre class="command"><code>senn answer 8b1749 intended --why "the monitoring server asks this port"</code></pre>
+<pre class="command"><code>senn answer 93780e intended --why "only our own machines get through the firewall"</code></pre>
 </section>
 
 <section aria-labelledby="ai">
