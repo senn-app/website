@@ -164,7 +164,8 @@ td:first-child { min-width: 9rem; }
     .command { font-size: 0.9375rem; }
     /* Three columns need more room than a phone has. The table moves sideways, and the third one shows its edge. */
     table:has(th:nth-child(3)) { min-width: 32rem; }
-    .command { padding: 0.5rem 1rem 1rem; }
+    /* flow-root: the box grows with the button when the last line leaves no room beside it. */
+    .command { display: flow-root; padding: 0.5rem 1rem 1rem; }
     .command button { position: static; display: block; float: right; margin: 0 -0.5rem 0 0.5rem; }
 }
 

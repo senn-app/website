@@ -46,7 +46,7 @@ Then commit `program`, but only at [a commit that was cleared for the public](#o
 |---|---|
 | The text of the product page | `product.html` |
 | The example note | `example-note.md`. The check compares each line, to its end, with the sentences of the program |
-| The first download | `release.json`. While `version` is empty, the page says that there is none |
+| The first download | `release.json`. It holds only the version, such as `0.1.0`, and changes with every release. While it is empty, the page says that there is no download |
 | The logo and the icons | `logo/` |
 | The picture for chats | `sketches/share.ts`. It makes `logo/share.png`, 1200 x 630, from the logo and the heading |
 | The sketches | `sketches/*.excalidraw`, on [excalidraw.com](https://excalidraw.com). Each has a tall one for phones |
@@ -89,7 +89,7 @@ The page goes online together with the first download. Until step 6 nothing is u
 
 The two Workers, www and the brake are done, see [how they are set up](#done-already), and so are [the switches](#switches).
 
-1. **The program and its first release.** senn-app/senn is public, as a new repository with one first commit. Its first release is out, with [`versions.json`](#the-file-of-a-release). The commit that `program` points to here does not exist there, so every build fails until it is moved, to [a commit that was cleared for the public](#only-a-cleared-commit). Its docs must have the sentences about the weekly question and about the kubeconfig that you name, or the build stops. Put the values of the release into `release.json`, and then, in this repository:
+1. **The program and its first release.** senn-app/senn is public, as a new repository with one first commit. Its first release is out, with [`versions.json`](#the-file-of-a-release). The commit that `program` points to here does not exist there, so every build fails until it is moved, to [a commit that was cleared for the public](#only-a-cleared-commit). Its docs must have the sentences about the weekly question and about the kubeconfig that you name, or the build stops. The release was made while the repository was public, because GitHub attests nothing for a private one, and the page tells people to check that. Put its version into `release.json`, as three numbers without a `v`, and then, in this repository:
 
    ```
    git submodule update --init --remote program

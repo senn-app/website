@@ -1,9 +1,3 @@
 {
-  "version": "0.0.0",
-  "download": "https://example.org/senn/0.0.0",
-  "files": [{ "for": "Linux x64", "name": "senn-linux-x64" }],
-  "checksums": "SHA256SUMS",
-  "signature": "SHA256SUMS.sig",
-  "signer": "releases@example.org",
-  "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMadeUpMadeUpMadeUpMadeUpMadeUpMadeUpMadeUp00"
+  "version": "0.0.0"
 }

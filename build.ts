@@ -85,7 +85,7 @@ ${madeUp || !url ? '<meta name="robots" content="noindex">' : `<link rel="canoni
 </head>
 <body>
 <a class="skip" href="#text">Skip to the text</a>
-${madeUp ? '<p class="made-up">Preview for us. The release on this page is made up: version, addresses, file names and key.</p>\n' : ''}<header class="top">
+${madeUp ? '<p class="made-up">Preview for us. The release on this page is made up. There is nothing to download at its addresses.</p>\n' : ''}<header class="top">
 <a class="home" href="/"><img src="/logo/logo.svg" alt="Senn" width="${logoWidth}" height="40"></a>
 <nav aria-label="Site"><a href="/docs/">Docs</a><a href="${settings.repository}">GitHub</a></nav>
 </header>
@@ -112,30 +112,23 @@ dotnet publish src/Checkup -c Release -r linux-x64 -o bin
 bin/senn checkup`)}`;
   }
 
-  for (const key of ['download', 'checksums', 'signature', 'signer', 'publicKey'] as const) {
-    if (!release[key]) {
-      throw new Error(`The release has a version and no "${key}"`);
-    }
+  if (!/^\d+\.\d+\.\d+$/.test(release.version)) {
+    throw new Error(`The version of the release is "${release.version}", and not three numbers such as 0.1.0`);
   }
-  if (!release.files.length) {
-    throw new Error('The release has a version and no files');
-  }
-  const { download, checksums, signature, signer, publicKey, files } = release;
-  const several = files.length > 1;
-  const perFile = (make: (file: typeof files[number]) => string) => files.map(f => (several ? `<p>${escape(f.for)}:</p>\n` : '') + command(make(f))).join('\n');
-  return `<p>Download version ${escape(release.version)}, with its checksums and signature:</p>
-${perFile(f => [f.name, checksums, signature].map(name => `curl -fLO ${download}/${name}`).join('\n'))}
-<p>Check the signature. It must say "Good":</p>
-${command(`echo '${signer} ${publicKey}' > senn.signers
-ssh-keygen -Y verify -f senn.signers -I ${signer} -n file -s ${signature} < ${checksums}`)}
-<p>Compare the checksum. It must say "OK":</p>
-${command(`sha256sum --check --ignore-missing ${checksums}`)}
+  const download = `${settings.repository}/releases/download/v${release.version}`;
+  return `<p>Download version ${release.version} and check that the file is whole. The last command must say "OK":</p>
+${command(`curl -fLO ${download}/senn-linux-x64
+curl -fLO ${download}/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS`)}
 <p>Make it executable, put it in your own folder for programs and run it. You don't need sudo:</p>
-${perFile(f => `chmod +x ${f.name}
+${command(`chmod +x senn-linux-x64
 mkdir -p ~/.local/bin
-mv ${f.name} ~/.local/bin/senn
+mv senn-linux-x64 ~/.local/bin/senn
 ~/.local/bin/senn checkup`)}
-<p>The next time you sign in, <code>senn checkup</code> is enough on most servers.</p>`;
+<p>On an ARM server, take <code>senn-linux-arm64</code> instead.</p>
+<p>The next time you sign in, <code>senn checkup</code> is enough on most servers.</p>
+<p>If you also want to check that GitHub built the file from the public code, do that on your own computer. You need the file there, and GitHub's tool <code>gh</code>, signed in:</p>
+${command(`gh attestation verify senn-linux-x64 --repo ${new URL(settings.repository).pathname.slice(1)}`)}`;
 }
 
 /** The words of the note, set as text: the signs of its Markdown become headings, paragraphs and code. */
@@ -158,7 +151,7 @@ const promises: Record<string, string> = {
 };
 
 function productPage() {
-  const values: Record<string, string | number> = { site: settings.site, install: install(), note: note() };
+  const values: Record<string, string | number> = { site: settings.site, systems: release.version ? 'Linux, for x64 and ARM' : 'Linux x64', install: install(), note: note() };
   for (const [name, file] of [['wide', 'looks-after-wide'], ['tall', 'looks-after-tall'], ['dimmer-wide', 'dimmer-wide'], ['dimmer-tall', 'dimmer-tall']] as const) {
     const svg = read(`pictures/${file}.svg`);
     for (const side of ['width', 'height']) {

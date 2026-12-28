@@ -152,5 +152,14 @@ if (!answered || !shown.includes(`<code>${answered}`)) {
   wrong('index.html', `answers ${answered}, and the example has no such finding`);
 }
 
+// With a release, the page names the files that the program really releases, no other and none less.
+if (front.includes('/releases/download/')) {
+  const released = readFileSync(join(program, '.github/scripts/release.sh'), 'utf8').match(/^built=\((.+)\)$/m)?.[1]?.split(' ') ?? [];
+  const named = new Set(front.match(/senn-linux-\w+/g));
+  if (!released.length || [...named].sort().join(' ') !== released.sort().join(' ')) {
+    wrong('index.html', `names the files ${[...named].join(', ')}, and the program releases ${released.join(', ') || 'none we could find in release.sh'}`);
+  }
+}
+
 console.log(problems.length ? problems.join('\n') : `Good: ${pages.size} pages, ${size} bytes at most for a first visit.`);
 process.exitCode = problems.length ? 1 : 0;
