@@ -130,7 +130,7 @@ mv senn-linux-x64 ~/.local/bin/senn
 ~/.local/bin/senn checkup`)}
 <p>From your next sign-in on, <code>senn checkup</code> is usually enough. If you're root, keep writing <code>~/.local/bin/senn</code>.</p>
 <p>To update, do the same steps again with the commands from this page. What Senn knows about your server stays.</p>
-<p>To remove Senn, delete <code>~/.local/bin/senn</code> and <code>~/.local/state/senn</code>. If you made a timer or a cron line for it, take that out too.</p>
+<p>To remove Senn, delete <code>~/.local/bin/senn</code> and <code>~/.local/state/senn</code>. If you also ran it as root, delete <code>/root/.local/state/senn</code> too. If you made a timer or a cron line for it, take that out as well.</p>
 <details>
 <summary>Check that GitHub built it (optional)</summary>
 <p>If you also want to check that GitHub built the file from the public code, copy <code>~/.local/bin/senn</code> from the server to your own computer. There you need GitHub's tool <code>gh</code>, signed in:</p>
