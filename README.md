@@ -86,7 +86,7 @@ Beside the site there is a second, small Worker for getsenn.dev/hello. It has it
 
 ### Once, before the first time
 
-The page goes online first, and says that there is no download yet. The download follows with a second push. Until step 4 nothing is uploaded, and until step 6 nothing shows at getsenn.dev. Only step 5 creates a secret. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
+The page goes online first, and says that there is no download yet. The download follows with a second push. Until step 7 nothing is uploaded, and until step 6 nothing shows at getsenn.dev. Only step 5 needs secrets. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
 
 Only steps 5 and 6 need the owner's own hand. For steps 3, 4, 7 and 9 there are commands beside the clicks. They need `gh`, signed in with an account that may administer this repository.
 
@@ -105,7 +105,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    git push origin main
    ```
 
-   The link "Built from commit" on the docs pages then leads to a commit that exists. It comes from the build, there is nothing to change by hand. The push runs the check on GitHub too. It uploads nothing, because the account ID is still missing. Go on when it is green.
+   The link "Built from commit" on the docs pages then leads to a commit that exists. It comes from the build, there is nothing to change by hand. The push runs the check on GitHub too. It uploads nothing, because the switch for the upload is still off. Go on when it is green.
 3. **This repository is public.** The free GitHub plan has environments with secrets for public repositories only. Before it, look at what becomes public with it: every branch, every pull request, and the history and logs of the workflows.
 
    ```
@@ -113,7 +113,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    ```
 
    Or on GitHub: **Settings** > **General** > **Danger Zone** > **Change visibility**.
-4. **The place for the secret, and two settings.** The account ID is no secret. It stands in Cloudflare under **Workers & Pages** > **Account Details**. The first two commands make the place and let only `main` use it. The third allows the pull requests with [the weekly copy of the numbers](#if-the-account-at-cloudflare-is-lost). The fourth switches the upload on.
+4. **The place for the secrets, and a setting.** The first two commands make the place and let only `main` use it. The third allows the pull requests with [the weekly copy of the numbers](#if-the-account-at-cloudflare-is-lost).
 
    ```
    gh api --method PUT repos/senn-app/website/environments/cloudflare \
@@ -123,44 +123,47 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
      -f name=main -f type=branch
    gh api --method PUT repos/senn-app/website/actions/permissions/workflow \
      -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
-   gh variable set CLOUDFLARE_ACCOUNT_ID --repo senn-app/website --body '<the account ID>'
    ```
 
-   To see that it worked. The first line must say only `main`, the second `true`, the third the account ID:
+   To see that it worked. The first line must say only `main`, the second `true`:
 
    ```
    gh api repos/senn-app/website/environments/cloudflare/deployment-branch-policies --jq '.branch_policies[].name'
    gh api repos/senn-app/website/actions/permissions/workflow --jq .can_approve_pull_request_reviews
-   gh variable list --repo senn-app/website
    ```
 
    Or on GitHub, all under **Settings**:
     - **Environments** > **New environment**, name `cloudflare`. Under **Deployment branches** choose **Selected branches and tags** and add `main`.
     - **Actions** > **General** > **Workflow permissions**: turn on **Allow GitHub Actions to create and approve pull requests**, then **Save**.
-    - **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `CLOUDFLARE_ACCOUNT_ID`.
 
    If the third command ends with a 409, or the switch is grey, the organisation does not allow it. Turn on the same switch in the settings of the organisation first, then repeat it.
-
-   From here until step 7, push nothing to `main`. The upload would start and fail. That breaks nothing, but the run is red.
-5. **The secret.** Only the owner does this, straight from Cloudflare into GitHub. It goes into no chat, no file, no mail and no command.
-    - On GitHub: **Settings** > **Environments** > `cloudflare` > **Add environment secret**. Type the name `CLOUDFLARE_API_TOKEN`, and leave this tab open.
-    - In a second tab, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
+5. **The two secrets.** Only the owner does this, straight from Cloudflare into GitHub. They go into no chat, no file, no mail and no command.
+    - The place, in one tab on GitHub: **Settings** > **Environments** > `cloudflare` > **Add environment secret**. Leave this tab open.
+    - The account ID. In a second tab, in Cloudflare: **Workers & Pages** > **Account Details**. Copy it into the first tab, with the name `CLOUDFLARE_ACCOUNT_ID`, and save it there. Nobody can do anything with it alone. It is a secret here because the logs of the uploads are public, and GitHub hides only secrets in them.
+    - The token, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
     - Scope: **Specified Workers**, and there only `getsenn-dev` and `getsenn-hello`. Permission: **Individual Workers**, **Editor**. Nothing else.
     - **Token expiration**: **1 year**. When it is over, uploads fail, and the site and the hello stay as they are.
-    - **Review token** > **Create token**. Cloudflare shows it once. Copy it straight into the first tab and save it there.
+    - **Review token** > **Create token**. Cloudflare shows it once. Copy it straight into the first tab, with **Add environment secret** once more and the name `CLOUDFLARE_API_TOKEN`, and save it there.
+
+   To see that both are there. This shows only the names:
+
+   ```
+   gh secret list --env cloudflare --repo senn-app/website
+   ```
 6. **The domain and the route.** Only the owner does this, in Cloudflare. From here until step 7 is done, the address says "Hello World", so do both in one go.
     - The domain: **Workers & Pages** > `getsenn-dev` > **Domains** > **Add Domain**: `getsenn.dev`. On 28 December 2026 `getsenn.dev` itself had no DNS record, only `www`, so there is nothing to delete first.
     - The address of the hello: **Workers & Pages** > `getsenn-hello` > **Domains** > **Add Route**. Zone: `getsenn.dev`. Route: `getsenn.dev/hello*`, with the star, because without it the part after `?` does not match. If the form asks what happens over the daily limit, choose **Fail open**. Then save it.
-7. **Start.** Both workflows, in any order:
+7. **Start.** The first command switches the upload on. Until then a push to `main` uploads nothing, and is not red. Then both workflows, in any order:
 
    ```
+   gh variable set UPLOAD --repo senn-app/website --body on
    gh workflow run online.yml --repo senn-app/website --ref main
    gh workflow run hello.yml --repo senn-app/website --ref main
    gh run list --repo senn-app/website --limit 5
    gh run watch <the number of a run> --repo senn-app/website --exit-status
    ```
 
-   Or on GitHub: **Actions** > **Check and put online** > **Run workflow**, and then **Test the hello and put it online** > **Run workflow**.
+   Or on GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `UPLOAD`, value `on`. Then **Actions** > **Check and put online** > **Run workflow**, and **Test the hello and put it online** > **Run workflow**.
 
    When both are green, the site and the hello are online. The page says that there is no download yet. The hello answers that it knows no version, and counts nothing.
 8. **The first release**, in senn-app/senn, with its [`versions.json`](#the-file-of-a-release). It has to be made while that repository is public, because GitHub attests nothing for a private one on the free plan, and the page tells people how to check that. The hello finds it within an hour.
@@ -187,9 +190,10 @@ The site and the hello are two Workers with a workflow each. When one fails, the
 | Red | What is online | What to do |
 |---|---|---|
 | **Build and check**, or **Test** | The version before | Nothing was uploaded. Correct it here, and push |
-| **Upload** | The version before | Mostly the token or the account ID: a typo, the wrong scope, or a token that is over. Correct it as in step 4 or 5. Then start the workflow again as in step 7. Doing it twice breaks nothing |
+| **Both secrets are there** | The version before | The log names the secret that is missing in the environment `cloudflare`. Add it as in step 5. Then start the workflow again as in step 7 |
+| **Upload** | The version before | Mostly the token or the account ID: a typo, the wrong scope, or a token that is over. Correct it as in step 5. Then start the workflow again as in step 7. Doing it twice breaks nothing |
 | **Compare the site with what was built**, or **Ask it once** | The new version, or the one before at some places | Right after step 6 the certificate of the domain can take a while. Wait some minutes and start the workflow again. If it stays red, the log names each address that differs. A switch in Cloudflare is a likely reason, see [the list](#switches) |
-| Nothing, and **Put online** was skipped | The version before | The variable `CLOUDFLARE_ACCOUNT_ID` is missing, or the run was not on `main` |
+| Nothing, and **Put online** was skipped | The version before | The variable `UPLOAD` is not `on`, or the run was not on `main` |
 
 If the site cannot be put right on the day of step 6: **Workers & Pages** > `getsenn-dev` > **Domains**, and remove `getsenn.dev`. Then the address leads nowhere, as before, and nobody sees "Hello World". If a later upload is online and wrong, [go back to the version before](#go-back-to-the-version-before).
 
