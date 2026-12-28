@@ -335,4 +335,4 @@ GitHub stops this workflow after 60 days without any activity in the repository,
 
 ## Licence
 
-Apache-2.0, see [LICENSE](LICENSE). The typeface is Atkinson Hyperlegible Next and Mono, under the SIL Open Font License. The letters in the sketches are Excalifont, under the same licence.
+Apache-2.0, see [LICENSE](LICENSE). The typeface is Atkinson Hyperlegible Next and Mono, under the SIL Open Font License. The letters in the sketches are Excalifont, and the word "Senn" in the logo is drawn from Bricolage Grotesque Bold, both under the same licence.
