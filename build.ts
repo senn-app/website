@@ -151,7 +151,7 @@ function note() {
 /** What "What it never does" says on the page, and the sentences it stands for, with the file of the program they are in. */
 const promises: Record<string, [file: string, sentence: string][]> = {
   'This is true for the current version:': [['docs/what-it-never-does.md', 'This is Senn as it is today: it only looks.']],
-  "It writes only its own files, and it doesn't restart, delete or pull anything. Some of the system's own tools that it starts keep a log or a cache, as they do whenever somebody runs them.": [
+  "Senn itself writes only its own files, and it doesn't restart, delete or pull anything. Some of the system's own tools that it starts keep a log or a cache, as they do whenever somebody runs them.": [
     ['docs/what-it-never-does.md', "Senn itself writes only its own files, and it restarts, deletes and pulls nothing. Some of the system's own tools that it starts keep a log or a cache, as they do whenever somebody runs them."],
   ],
   "It doesn't open files that look like secrets. The only exception is an access file for Kubernetes (kubeconfig), if you name one with --kubeconfig or in KUBECONFIG.": [
