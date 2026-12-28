@@ -16,7 +16,7 @@ const releaseFile = 'https://github.com/senn-app/senn/releases/latest/download/v
 const minute = 60 * 1000;
 const what = 'Weekly check-ins, not installs: how many times a Senn asked for the newest version in that week. '
   + 'A server that is off, offline or has the hello turned off is missing. Anybody can send such a request, so a number can be too high. '
-  + 'Weeks are ISO weeks in UTC, and only those that are over. age goes from 1 (new on its server) to 4 (there for a long time).';
+  + 'Weeks are ISO weeks in UTC, and only those that are over. age goes from 1 to 4, for how long it has been since that Senn first told its owner about this: up to 4 weeks, up to 12, up to 52, or longer.';
 
 const reply = (body: string | object, status = 200, more: Record<string, string> = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), {
   status,

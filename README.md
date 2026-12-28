@@ -189,7 +189,7 @@ A new page in `docs/` makes that check fail until it is in `pages.json`.
 
 ## The hello
 
-Once a week Senn asks `https://getsenn.dev/hello?v=0.3.0&age=2` for the newest version. `age` goes from 1 to 4, for how long it has run on that server. The answer:
+Once a week Senn asks `https://getsenn.dev/hello?v=0.3.0&age=2` for the newest version. `age` goes from 1 to 4, for how long it has been since that Senn first told its owner about this: up to 4 weeks, up to 12, up to 52, or longer. The answer:
 
 ```
 {"newest":"0.3.1","security":true}
