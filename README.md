@@ -38,7 +38,7 @@ npm run check
 
 Then commit `program`, but only at [a commit that was cleared for the public](#only-a-cleared-commit). To try docs from another folder, name it in the variable `SENN_PROGRAM`.
 
-`pages.json` holds the order, the address, the title and the description of each page. Without a title there, the page takes the one of its file. The first page of the docs lists them in the same order, and those with `more` under "More". A new file in `docs/` stops the build until it is in there, or under `leaveOut` in `settings.json`. A picture that a page shows comes along by itself, as PNG.
+`pages.json` holds the order, the address, the title and the description of each page. Without a title there, the page takes the one of its file. The first page of the docs lists them in the same order, each with the heading of its file, and those with `more` under "More". A new file in `docs/` stops the build until it is in there, or under `leaveOut` in `settings.json`. A picture that a page shows comes along by itself, as PNG.
 
 ## Change something
 
@@ -85,33 +85,114 @@ Beside the site there is a second, small Worker for getsenn.dev/hello. It has it
 
 ### Once, before the first time
 
-The page goes online together with the first download. Until step 6 nothing is uploaded, and until step 7 nothing shows at getsenn.dev. Only step 4 creates a secret. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
+The page goes online first, and says that there is no download yet. The download follows with a second push. Until step 4 nothing is uploaded, and until step 6 nothing shows at getsenn.dev. Only step 5 creates a secret. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
 
-The two Workers, www and the brake are done, see [how they are set up](#done-already), and so are [the switches](#switches).
+Only steps 5 and 6 need the owner's own hand. For steps 3, 4, 7 and 9 there are commands beside the clicks. They need `gh`, signed in with an account that may administer this repository.
 
-1. **The program and its first release.** senn-app/senn is public, as a new repository with one first commit. Its first release is out, with [`versions.json`](#the-file-of-a-release). The commit that `program` points to here does not exist there, so every build fails until it is moved, to [a commit that was cleared for the public](#only-a-cleared-commit). Its docs must have the sentences that stand in `build.ts` under `promises`, or the build stops. The release was made while the repository was public, because GitHub attests nothing for a private one, and the page tells people to check that. Put its version into `release.json`, as three numbers without a `v`, and then, in this repository:
+The two Workers, www and the brake are done, see [how they are set up](#done-already), and so are [the switches](#switches). When something goes wrong on the way, see [When an upload fails halfway](#when-an-upload-fails-halfway).
+
+1. **The program is public.** senn-app/senn is public, as a new repository with one first commit.
+2. **The docs come from there.** The commit that `program` points to here does not exist in the new repository, so every build fails until it is moved, to [a commit that was cleared for the public](#only-a-cleared-commit). Its docs must have the sentences that stand in `build.ts` under `promises`, or the build stops. `release.json` stays empty: `"version": ""`. In this repository, on `main` with this work on it:
 
    ```
    git submodule update --init --remote program
    git -C program checkout <the cleared commit>
+   npm run types
    npm run build
    npm run check
-   git commit -m "The docs come from the new repository, and there is a download" program release.json
+   git commit -m "The docs come from the new repository" program
+   git push origin main
    ```
 
-   The link "Built from commit" on the docs pages then leads to a commit that exists. It comes from the build, there is nothing to change by hand.
-2. **This repository is public**, and this work is on `main`. The free GitHub plan has environments with secrets for public repositories only.
-3. **The place for the secret.** On GitHub, in this repository: **Settings** > **Environments** > **New environment**, name `cloudflare`. Under **Deployment branches** choose **Selected branches and tags** and add `main`. Then select **Add environment secret**, type the name `CLOUDFLARE_API_TOKEN`, and leave this tab open.
-4. **The secret.** In a second tab, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
+   The link "Built from commit" on the docs pages then leads to a commit that exists. It comes from the build, there is nothing to change by hand. The push runs the check on GitHub too. It uploads nothing, because the account ID is still missing. Go on when it is green.
+3. **This repository is public.** The free GitHub plan has environments with secrets for public repositories only. Before it, look at what becomes public with it: every branch, every pull request, and the history and logs of the workflows.
+
+   ```
+   gh repo edit senn-app/website --visibility public --accept-visibility-change-consequences
+   ```
+
+   Or on GitHub: **Settings** > **General** > **Danger Zone** > **Change visibility**.
+4. **The place for the secret, and two settings.** The account ID is no secret. It stands in Cloudflare under **Workers & Pages** > **Account Details**. The first two commands make the place and let only `main` use it. The third allows the pull requests with [the weekly copy of the numbers](#if-the-account-at-cloudflare-is-lost). The fourth switches the upload on.
+
+   ```
+   gh api --method PUT repos/senn-app/website/environments/cloudflare \
+     -F 'deployment_branch_policy[protected_branches]=false' \
+     -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api --method POST repos/senn-app/website/environments/cloudflare/deployment-branch-policies \
+     -f name=main -f type=branch
+   gh api --method PUT repos/senn-app/website/actions/permissions/workflow \
+     -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
+   gh variable set CLOUDFLARE_ACCOUNT_ID --repo senn-app/website --body '<the account ID>'
+   ```
+
+   To see that it worked. The first line must say only `main`, the second `true`, the third the account ID:
+
+   ```
+   gh api repos/senn-app/website/environments/cloudflare/deployment-branch-policies --jq '.branch_policies[].name'
+   gh api repos/senn-app/website/actions/permissions/workflow --jq .can_approve_pull_request_reviews
+   gh variable list --repo senn-app/website
+   ```
+
+   Or on GitHub, all under **Settings**:
+    - **Environments** > **New environment**, name `cloudflare`. Under **Deployment branches** choose **Selected branches and tags** and add `main`.
+    - **Actions** > **General** > **Workflow permissions**: turn on **Allow GitHub Actions to create and approve pull requests**, then **Save**.
+    - **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `CLOUDFLARE_ACCOUNT_ID`.
+
+   If the third command ends with a 409, or the switch is grey, the organisation does not allow it. Turn on the same switch in the settings of the organisation first, then repeat it.
+
+   From here until step 7, push nothing to `main`. The upload would start and fail. That breaks nothing, but the run is red.
+5. **The secret.** Only the owner does this, straight from Cloudflare into GitHub. It goes into no chat, no file, no mail and no command.
+    - On GitHub: **Settings** > **Environments** > `cloudflare` > **Add environment secret**. Type the name `CLOUDFLARE_API_TOKEN`, and leave this tab open.
+    - In a second tab, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
     - Scope: **Specified Workers**, and there only `getsenn-dev` and `getsenn-hello`. Permission: **Individual Workers**, **Editor**. Nothing else.
     - **Token expiration**: **1 year**. When it is over, uploads fail, and the site and the hello stay as they are.
-    - **Review token** > **Create token**. Cloudflare shows it once. Copy it straight into the tab from step 3 and save it there. It goes into no chat, no file and no mail.
-5. **The weekly copy of the numbers.** On GitHub: **Settings** > **Actions** > **General** > **Workflow permissions**: turn on **Allow GitHub Actions to create and approve pull requests**, then **Save**. If it is grey, turn it on in the settings of the organisation first.
-6. **The switch for the upload.** In Cloudflare, copy the **Account ID** from **Workers & Pages** > **Account Details**. It is no secret. On GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `CLOUDFLARE_ACCOUNT_ID`.
-7. **The domain.** **Workers & Pages** > `getsenn-dev` > **Domains** > **Add Domain**: `getsenn.dev`. If the domain has a `CNAME` record for `getsenn.dev` itself, delete that first. From here until step 9 is done, the address says "Hello World". So do steps 7 to 9 in one go.
-8. **The address of the hello.** **Workers & Pages** > `getsenn-hello` > **Domains** > **Add Route**. Zone: `getsenn.dev`. Route: `getsenn.dev/hello*`, with the star, because without it the part after `?` does not match. If the form asks what happens over the daily limit, choose **Fail open**. Then save it.
-9. **Start.** On GitHub: **Actions** > **Check and put online** > **Run workflow**, and then **Test the hello and put it online** > **Run workflow**. When both are green, the site and the hello are online. Until the first release has its [`versions.json`](#the-file-of-a-release), the hello answers that it knows no version, and counts nothing.
-10. **The test with AI tools.** See [below](#the-test-with-ai-tools).
+    - **Review token** > **Create token**. Cloudflare shows it once. Copy it straight into the first tab and save it there.
+6. **The domain and the route.** Only the owner does this, in Cloudflare. From here until step 7 is done, the address says "Hello World", so do both in one go.
+    - The domain: **Workers & Pages** > `getsenn-dev` > **Domains** > **Add Domain**: `getsenn.dev`. On 28 December 2026 `getsenn.dev` itself had no DNS record, only `www`, so there is nothing to delete first.
+    - The address of the hello: **Workers & Pages** > `getsenn-hello` > **Domains** > **Add Route**. Zone: `getsenn.dev`. Route: `getsenn.dev/hello*`, with the star, because without it the part after `?` does not match. If the form asks what happens over the daily limit, choose **Fail open**. Then save it.
+7. **Start.** Both workflows, in any order:
+
+   ```
+   gh workflow run online.yml --repo senn-app/website --ref main
+   gh workflow run hello.yml --repo senn-app/website --ref main
+   gh run list --repo senn-app/website --limit 5
+   gh run watch <the number of a run> --repo senn-app/website --exit-status
+   ```
+
+   Or on GitHub: **Actions** > **Check and put online** > **Run workflow**, and then **Test the hello and put it online** > **Run workflow**.
+
+   When both are green, the site and the hello are online. The page says that there is no download yet. The hello answers that it knows no version, and counts nothing.
+8. **The first release**, in senn-app/senn, with its [`versions.json`](#the-file-of-a-release). It has to be made while that repository is public, because GitHub attests nothing for a private one on the free plan, and the page tells people how to check that. The hello finds it within an hour.
+9. **The download.** Put the version into `release.json`, as three numbers without a `v`. The first command must list `senn-linux-x64`, `senn-linux-arm64`, `SHA256SUMS` and `versions.json`:
+
+   ```
+   gh release view v0.1.0 --repo senn-app/senn --json assets --jq '.assets[].name'
+   echo '{ "version": "0.1.0" }' > release.json
+   npm run build
+   npm run check
+   git commit -m "There is a download" release.json
+   git push origin main
+   ```
+
+   The push starts **Check and put online** by itself. Watch it as in step 7. If the release was built from a newer commit than the one from step 2, move `program` to it in the same push, when it is cleared. Then follow the install block on the page once, on a server.
+10. **The tests.** [The test with AI tools](#the-test-with-ai-tools), below.
+
+### When an upload fails halfway
+
+The site and the hello are two Workers with a workflow each. When one fails, the other is not touched, and only the red one has to run again. Cloudflare first takes the files, and only then puts the new version online, in one step. So no visitor gets half a site from a failed upload: the version before stays. Before the first upload, that is "Hello World".
+
+`gh run view <the number of the run> --repo senn-app/website --log-failed` shows the end of what went wrong. Then it depends on the red step:
+
+| Red | What is online | What to do |
+|---|---|---|
+| **Build and check**, or **Test** | The version before | Nothing was uploaded. Correct it here, and push |
+| **Upload** | The version before | Mostly the token or the account ID: a typo, the wrong scope, or a token that is over. Correct it as in step 4 or 5. Then start the workflow again as in step 7. Doing it twice breaks nothing |
+| **Compare the site with what was built**, or **Ask it once** | The new version, or the one before at some places | Right after step 6 the certificate of the domain can take a while. Wait some minutes and start the workflow again. If it stays red, the log names each address that differs. A switch in Cloudflare is a likely reason, see [the list](#switches) |
+| Nothing, and **Put online** was skipped | The version before | The variable `CLOUDFLARE_ACCOUNT_ID` is missing, or the run was not on `main` |
+
+If the site cannot be put right on the day of step 6: **Workers & Pages** > `getsenn-dev` > **Domains**, and remove `getsenn.dev`. Then the address leads nowhere, as before, and nobody sees "Hello World". If a later upload is online and wrong, [go back to the version before](#go-back-to-the-version-before).
+
+If the release in step 8 fails, nothing has to be done here. The page goes on saying that there is no download yet.
 
 ### Done already
 
@@ -169,7 +250,7 @@ A refusal is mostly a 403 with "error 1010". **Security** > **Analytics** > **Ev
 
 ### Logs
 
-A new Worker keeps logs of its visits, called Workers Logs. Ours does not: `observability` in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) switches them off with every upload. The "Hello World" that every new Worker starts with still has them, until step 9. The same goes for `getsenn-hello`, with [its own setup](cloudflare/hello/wrangler.jsonc).
+A new Worker keeps logs of its visits, called Workers Logs. Ours does not: `observability` in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) switches them off with every upload. The "Hello World" that every new Worker starts with still has them, until step 7. The same goes for `getsenn-hello`, with [its own setup](cloudflare/hello/wrangler.jsonc).
 
 To see that they are off, after an upload: **Workers & Pages** > `getsenn-dev` > **Settings** > **Observability**. If somebody switches them on there, they stay on until the next upload.
 
