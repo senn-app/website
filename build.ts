@@ -326,10 +326,10 @@ ${built}
   }
 }
 
-/** The first page of the docs: every page with its title and its description, those for a start first. */
+/** The first page of the docs: every page with the short name it has in the list at the side, and its description. Those for a start come first. */
 function docsIndex() {
   const list = (some: typeof pages) => `<ul>
-${some.map(p => `<li><a href="${p.url}">${escape(p.title ?? heading(p.file))}</a><p>${escape(p.description)}</p></li>`).join('\n')}
+${some.map(p => `<li><a href="${p.url}">${escape(heading(p.file))}</a><p>${escape(p.description)}</p></li>`).join('\n')}
 </ul>`;
   write('docs/index.html', frame({
     url: '/docs/', title: 'Docs | Senn', description: 'All pages of the docs of Senn, and what is in each.', className: 'index',
