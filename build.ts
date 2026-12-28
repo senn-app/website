@@ -144,14 +144,20 @@ function note() {
   return `<div class="note">\n${lines.join('\n')}\n</div>`;
 }
 
-/** What "What it never does" says on the page, and the sentence it stands for in docs/what-it-never-does.md. */
-const promises: Record<string, string> = {
-  'This is true for the current version:': 'This is Senn as it is today: it only looks.',
-  "Apart from its own files, it doesn't write, restart, delete or pull anything.": 'Apart from its own files, it does not write, restart, delete or pull anything.',
-  "It doesn't open files that look like secrets, except for a kubeconfig that you name.": 'It does not open files that look like secrets, except for the kubeconfig that you name.',
-  "It doesn't start by itself.": 'It does not start itself.',
-  'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.':
-    'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.',
+/** What "What it never does" says on the page, and the sentences it stands for, with the file of the program they are in. */
+const promises: Record<string, [file: string, sentence: string][]> = {
+  'This is true for the current version:': [['docs/what-it-never-does.md', 'This is Senn as it is today: it only looks.']],
+  "Apart from its own files, it doesn't write, restart, delete or pull anything.": [['docs/what-it-never-does.md', 'Apart from its own files, it does not write, restart, delete or pull anything.']],
+  "It doesn't open files that look like secrets. The only exception is the access file for Kubernetes (kubeconfig), if you give it one.": [
+    ['docs/what-it-never-does.md', 'It does not open files that look like secrets, except for the kubeconfig that you name.'],
+  ],
+  "It doesn't start by itself, and it installs nothing that does.": [['docs/what-it-never-does.md', 'It does not start itself. Nothing that repeats is installed, by `weekly` neither.']],
+  'When you run it, it asks getsenn.dev at most once a week whether a newer Senn is out. It sends its version and a number from 1 to 4. The first note tells you before that happens, and senn plugin off hello turns it off. It sends nothing else to anybody outside, unless you turn something on.': [
+    ['docs/what-it-never-does.md', 'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.'],
+    ['docs/plugins.md', '**Only during a visit,** and at most once a week.'],
+    ['PRIVACY.md', 'The first note tells you about it, and nothing is sent before the week after.'],
+    ['PRIVACY.md', '`senn plugin off hello`. It stays off with a newer Senn too.'],
+  ],
 };
 
 function productPage() {
@@ -172,11 +178,20 @@ function productPage() {
   // A flag such as --why stays in one piece at the end of a line.
   const whole = body.replace(/<pre class="command">.*?<\/pre>/gs, block => block.replace(/(?<=\s)--?[a-z][a-z-]*/g, '<span class="flag">$&</span>'));
   // The page promises nothing that the documentation does not promise. When a sentence changes on one side, somebody has to look at the pair.
-  const never = readFileSync(join(program, 'docs/what-it-never-does.md'), 'utf8');
-  for (const [, line = ''] of body.slice(body.indexOf('id="never"')).matchAll(/<(?:li|p)>([^<]*)<\/(?:li|p)>/g)) {
-    const partner = promises[line];
-    if (!partner || !never.includes(partner)) {
-      throw new Error(`"${line}" has no partner in what-it-never-does.md. The pairs are in build.ts, under "promises"`);
+  for (const [, inner = ''] of body.slice(body.indexOf('id="never"')).matchAll(/<(?:li|p)>(.*?)<\/(?:li|p)>/gs)) {
+    const line = inner.replace(/<\/?code>/g, '');
+    // The link to the full list promises nothing.
+    if (/^<a [^>]*>[^<]*<\/a>$/.test(line)) {
+      continue;
+    }
+    const partners = promises[line];
+    if (!partners) {
+      throw new Error(`"${line}" has no partner in the docs. The pairs are in build.ts, under "promises"`);
+    }
+    for (const [file, sentence] of partners) {
+      if (!readFileSync(join(program, file), 'utf8').includes(sentence)) {
+        throw new Error(`"${line}" stands for "${sentence}", and ${file} does not say that any more`);
+      }
     }
   }
   return frame({
