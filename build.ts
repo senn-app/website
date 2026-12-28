@@ -116,18 +116,23 @@ bin/senn checkup`)}`;
     throw new Error(`The version of the release is "${release.version}", and not three numbers such as 0.1.0`);
   }
   const download = `${settings.repository}/releases/download/v${release.version}`;
-  return `<p>Download version ${release.version} and check that the file is whole. The last command must say "OK". On an ARM server, write <code>senn-linux-arm64</code> instead of <code>senn-linux-x64</code>, here and in the next step:</p>
+  return `<p>Download version ${release.version} and check that the file is whole. If you don't know which kind of server you have, run <code>uname -m</code>: <code>x86_64</code> is x64, <code>aarch64</code> is ARM. On ARM, write <code>senn-linux-arm64</code> instead of <code>senn-linux-x64</code>, here and in the next step.</p>
 ${command(`curl -fLO ${download}/senn-linux-x64
 curl -fLO ${download}/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS`)}
+<p>The last line must say "OK". If it doesn't, delete the file and download it again.</p>
 <p>Make it executable, put it in your own folder for programs and run it. You don't need sudo:</p>
 ${command(`chmod +x senn-linux-x64
 mkdir -p ~/.local/bin
 mv senn-linux-x64 ~/.local/bin/senn
 ~/.local/bin/senn checkup`)}
-<p>The next time you sign in, <code>senn checkup</code> is enough on most servers.</p>
+<p>From your next sign-in on, <code>senn checkup</code> is enough. If you're root, keep writing <code>~/.local/bin/senn</code>.</p>
+<p>To update, do the same steps again.</p>
+<details>
+<summary>Check that GitHub built it (optional)</summary>
 <p>If you also want to check that GitHub built the file from the public code, copy <code>~/.local/bin/senn</code> from the server to your own computer. There you need GitHub's tool <code>gh</code>, signed in:</p>
-${command(`gh attestation verify senn --repo ${new URL(settings.repository).pathname.slice(1)}`)}`;
+${command(`gh attestation verify senn --repo ${new URL(settings.repository).pathname.slice(1)}`)}
+</details>`;
 }
 
 /** The words of the note, set as text: the signs of its Markdown become headings, paragraphs and code. */

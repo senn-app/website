@@ -74,6 +74,7 @@ pre code { font-size: inherit; }
 .product section { margin-top: 4.5rem; }
 .product h2 { margin: 0 0 0.75rem; }
 .product ul { padding-left: 1.2em; }
+.product summary { padding-block: 0.6rem; cursor: pointer; }
 .product .last { margin-top: 4.5rem; }
 
 .sheet { margin: 2.25rem 0 0; }
