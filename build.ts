@@ -149,9 +149,11 @@ function note() {
 /** What "What it never does" says on the page, and the sentences it stands for, with the file of the program they are in. */
 const promises: Record<string, [file: string, sentence: string][]> = {
   'This is true for the current version:': [['docs/what-it-never-does.md', 'This is Senn as it is today: it only looks.']],
-  "Apart from its own files, it doesn't write, restart, delete or pull anything.": [['docs/what-it-never-does.md', 'Apart from its own files, it does not write, restart, delete or pull anything.']],
-  "It doesn't open files that look like secrets. The only exception is the access file for Kubernetes (kubeconfig), if you give it one.": [
-    ['docs/what-it-never-does.md', 'It does not open files that look like secrets, except for the kubeconfig that you name.'],
+  "It writes only its own files, and it doesn't restart, delete or pull anything. Some of the system's own tools that it starts keep a log or a cache, as they do whenever somebody runs them.": [
+    ['docs/what-it-never-does.md', "Senn itself writes only its own files, and it restarts, deletes and pulls nothing. Some of the system's own tools that it starts keep a log or a cache, as they do whenever somebody runs them."],
+  ],
+  "It doesn't open files that look like secrets. The only exception is an access file for Kubernetes (kubeconfig), if you name one with --kubeconfig or in KUBECONFIG.": [
+    ['docs/what-it-never-does.md', 'It does not open files that look like secrets, except for the kubeconfig that you name, with `--kubeconfig` or in `KUBECONFIG`.'],
   ],
   "It doesn't start by itself, and it installs nothing that does.": [['docs/what-it-never-does.md', 'It does not start itself. Nothing that repeats is installed, by `weekly` neither.']],
   'When you run it, it asks getsenn.dev at most once a week whether a newer Senn is out. It sends its version and a number from 1 to 4. The first note tells you before that happens, and senn plugin off hello turns it off. It sends nothing else to anybody outside, unless you turn something on.': [
