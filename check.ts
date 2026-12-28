@@ -100,7 +100,7 @@ const rules = source('Rules/RuleTable.cs');
 const probes = readdirSync(join(program, 'src/Checkup/Probes')).map(f => source(`Probes/${f}`));
 const wording = source('Notes/Wording.en.txt').split('\n').filter(l => /^[\w.-]+ = /.test(l)).map(l => {
   const [key, text] = [l.slice(0, l.indexOf(' = ')), l.slice(l.indexOf(' = ') + 3)];
-  return { key, pattern: new RegExp(`^${text.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '(.+)')}$`) };
+  return { key, text, pattern: new RegExp(`^${text.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '(.+)')}$`) };
 });
 /** "area: why.", and after it what would help, when the program knows that. In the code of the probe it stands right after the reason. */
 function unseen(line: string) {
@@ -117,6 +117,10 @@ function unseen(line: string) {
 }
 const said = (line: string, keys: RegExp) => wording.some(w => keys.test(w.key) && w.pattern.test(line));
 const example = readFileSync(join(here, 'example-note.md'), 'utf8');
+/** The findings under "Everything we saw", with their whole id. */
+const seen = [...example.matchAll(/^- `([0-9a-f]{16})` (.+)$/gm)].map(([, id = '', title = '']) => ({ id, title }));
+/** The line that says how to answer. The program puts the first finding into it, with the id that stands beside that one. */
+const how = wording.find(w => w.key === 'yours.how')?.text.replace('{command}', `\`senn answer ${example.match(/^1\. `(\w+)`/m)?.[1]} intended\``);
 for (const line of example.split('\n').filter(l => l.trim())) {
   const text = line.replace(/^(#+|\d+\.|-)? */, '');
   let good: boolean;
@@ -131,13 +135,15 @@ for (const line of example.split('\n').filter(l => l.trim())) {
   } else if (line.startsWith('#')) {
     good = said(text, /^(title|section\.\w+)$/);
   } else if (/^\d+\. /.test(line)) {
-    good = said(text, /^rule\.R-(?!UPD|HOUSE|BLIND)/);
+    // Its id is the start of the whole one, and that one belongs to the same finding.
+    const [, id = '', sentence = ''] = text.match(/^`([0-9a-f]{6,16})` (.+)$/) ?? [];
+    good = said(sentence, /^rule\.R-(?!UPD|HOUSE|BLIND)/) && seen.some(s => s.id.startsWith(id) && sentence.startsWith(`${s.title}. `));
   } else if (/^- /.test(line)) {
     good = said(text, /^rule\.R-(SECRET|UPD-01)/) || unseen(text);
   } else if (text.startsWith('Rated ')) {
     good = /^Rated (low|medium|high|critical)\b/.test(text) && said(text, /^why\.(?!rests)/);
   } else {
-    good = said(text, /^(opening|all)\./);
+    good = text === how || said(text, /^(opening|all)\./);
   }
   if (!good) {
     wrong('example-note.md', `the program does not say: ${line}`);
@@ -149,9 +155,9 @@ const shown = front.match(/<div class="note">(.*?)<\/div>/s)?.[1] ?? '';
 if (/[`#]|\*\*/.test(shown)) {
   wrong('index.html', 'the example shows Markdown signs');
 }
-const answered = front.match(/senn answer (\w+)/)?.[1];
-if (!answered || !shown.includes(`<code>${answered}`)) {
-  wrong('index.html', `answers ${answered}, and the example has no such finding`);
+const answers = [...front.replace(shown, '').matchAll(/senn answer (\w+)/g)].map(([, id]) => id);
+if (!answers.length || answers.some(id => !shown.includes(`<code>${id}</code>`))) {
+  wrong('index.html', `answers ${answers.join(', ') || 'nothing'}, and the example has no such finding`);
 }
 
 // With a release, the page names the files that the program really releases, no other and none less.
