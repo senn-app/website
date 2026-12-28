@@ -160,8 +160,22 @@ if (!answers.length || answers.some(id => !shown.includes(`<code>${id}</code>`))
   wrong('index.html', `answers ${answers.join(', ') || 'nothing'}, and the example has no such finding`);
 }
 
-// With a release, the page names the files that the program really releases, no other and none less.
-if (front.includes('/releases/download/')) {
+// With a release, the commands under "Install" are the ones of the program's README, character by character and in the same order.
+// And the page names the files that the program really releases, no other and none less.
+if (front.includes('/releases/latest/download')) {
+  const signs: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
+  const steps = front.slice(front.indexOf('id="install"'), front.indexOf('id="use"'));
+  const here = [...steps.matchAll(/<pre class="command"><code>(.*?)<\/code><\/pre>/gs)].map(([, code = '']) => code.replace(/<[^>]*>/g, '').replace(/&\w+;/g, sign => signs[sign] ?? sign));
+  const tryIt = readFileSync(join(program, 'README.md'), 'utf8').match(/^## Try it\n(.*?)^## /ms)?.[1] ?? '';
+  const there = [...tryIt.matchAll(/^```\n(.*?)\n```$/gms)].map(([, code = '']) => code);
+  if (!there.length || there.length !== here.length) {
+    wrong('index.html', `has ${here.length} blocks of commands under "Install", and the README of the program has ${there.length} under "Try it"`);
+  }
+  here.forEach((code, i) => {
+    if (code !== there[i]) {
+      wrong('index.html', `these commands are not the ones in the README of the program:\n${code}\nThere it says:\n${there[i] ?? '(nothing)'}`);
+    }
+  });
   const released = readFileSync(join(program, '.github/scripts/release.sh'), 'utf8').match(/^built=\((.+)\)$/m)?.[1]?.split(' ') ?? [];
   const named = new Set(front.match(/senn-linux-\w+/g));
   if (!released.length || [...named].sort().join(' ') !== released.sort().join(' ')) {
