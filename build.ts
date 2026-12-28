@@ -17,6 +17,8 @@ const read = (file: string) => readFileSync(join(here, file), 'utf8');
 const madeUp = process.argv.includes('--made-up');
 const release: typeof madeUpRelease = madeUp ? madeUpRelease : realRelease;
 const out = join(here, madeUp ? 'made-up-preview' : 'dist');
+/** The pages that lie beside docs/ in the program. */
+const beside = ['AGENTS.md', 'PRIVACY.md'];
 /** A checkout of the program, with docs/ and AGENTS.md in it. */
 const program = resolve(here, process.env.SENN_PROGRAM || settings.program);
 if (!existsSync(join(program, 'AGENTS.md'))) {
@@ -266,16 +268,16 @@ function markdown(file: string) {
 const git = (...args: string[]) => execFileSync('git', ['-C', program, ...args], { encoding: 'utf8' }).trim();
 
 function docs() {
-  // A new page in docs/ must be put in its place, or left out on purpose.
-  const found = ['AGENTS.md', ...readdirSync(join(program, 'docs'), { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.md')).map(f => `docs/${f.replaceAll('\\', '/')}`)];
+  // A new page in docs/, or one of those beside it, must be put in its place, or left out on purpose.
+  const found = [...beside.filter(f => existsSync(join(program, f))), ...readdirSync(join(program, 'docs'), { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.md')).map(f => `docs/${f.replaceAll('\\', '/')}`)];
   const known = [...pages.map(p => p.file), ...settings.leaveOut];
   const lost = [...found.filter(f => !known.includes(f)), ...known.filter(f => !found.includes(f))];
   if (lost.length) {
-    throw new Error(`pages.json, "leaveOut" in settings.json and the folder docs/ do not agree about: ${lost.join(', ')}`);
+    throw new Error(`pages.json, "leaveOut" in settings.json and the pages of the program do not agree about: ${lost.join(', ')}`);
   }
 
   // The last commit that changed the docs. Work on the site alone does not move it.
-  const sources = ['--', 'docs', 'AGENTS.md'];
+  const sources = ['--', 'docs', ...beside];
   const commit = git('log', '-1', '--format=%H', ...sources);
   const changed = git('status', '--porcelain', ...sources) !== '';
   if (changed) {
@@ -298,7 +300,7 @@ ${list}
 ${markdown(page.file)}
 ${built}
 </article>`;
-    write(`${page.url}index.html`, frame({ ...page, title: `${page.title} | Senn`, className: 'docs', body }));
+    write(`${page.url}index.html`, frame({ ...page, title: `${page.title ?? heading(page.file)} | Senn`, className: 'docs', body }));
     // AGENTS.md links to docs/second-opinion.md, and that works from /agents.md too.
     write(page.file === 'AGENTS.md' ? 'agents.md' : page.file, plain(page.file));
   }

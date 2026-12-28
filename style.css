@@ -124,6 +124,7 @@ pre code { font-size: inherit; }
 .article ul, .article ol { padding-left: 1.3em; }
 .article li { margin-bottom: 0.4rem; }
 .article :not(pre) > code { overflow-wrap: anywhere; }
+.article p a { overflow-wrap: break-word; }
 .article pre { overflow-x: auto; font-size: 0.9375rem; }
 .scroll { margin-bottom: 1.5rem; overflow-x: auto; }
 /* A sketch moves sideways on a phone, like a table. Any smaller, nobody could read the letters in it. */

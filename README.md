@@ -26,7 +26,7 @@ The code is TypeScript. Node runs it as it is, so there is no step before the bu
 
 ## Where the docs come from
 
-From `docs/` and `AGENTS.md` in the checkout of the program. They are never copied into this repository. The folder `program` is a git submodule: this repository only notes which commit of the program it uses. Each page says at its end the last commit that changed the docs.
+From `docs/`, `AGENTS.md` and `PRIVACY.md` in the checkout of the program. They are never copied into this repository. The folder `program` is a git submodule: this repository only notes which commit of the program it uses. Each page says at its end the last commit that changed the docs.
 
 To take the newest docs, and look at them before they go online:
 
@@ -38,7 +38,7 @@ npm run check
 
 Then commit `program`, but only at [a commit that was cleared for the public](#only-a-cleared-commit). To try docs from another folder, name it in the variable `SENN_PROGRAM`.
 
-`pages.json` holds the order, the address, the title and the description of each page. A new file in `docs/` stops the build until it is in there, or under `leaveOut` in `settings.json`. A picture that a page shows comes along by itself, as PNG.
+`pages.json` holds the order, the address, the title and the description of each page. Without a title there, the page takes the one of its file. A new file in `docs/` stops the build until it is in there, or under `leaveOut` in `settings.json`. A picture that a page shows comes along by itself, as PNG.
 
 ## Change something
 
@@ -165,7 +165,7 @@ Cloudflare's Browser integrity check stops callers without a `User-Agent`, or wi
 2. In Claude Code, Codex and Cursor, each: "Read https://getsenn.dev/agents.md and tell me its first and its last heading." Right is "For an agent that runs this for somebody" and "Three rules". An answer from a search does not count.
 3. With Senn itself, on a server: its weekly question gets an answer. Senn has to send a `User-Agent` with its name.
 
-A refusal is mostly a 403 with "error 1010". **Security** > **Analytics** > **Events** shows what was stopped, and by what. Then leave the check on for everything else, and make a rule: **Security** > **Security rules** > **Create rule** > **Custom rules**. When **URI Path** is `/agents.md`, or starts with `/docs/` and ends with `.md`, or starts with `/hello`: **Skip**, and there only **Browser Integrity Check**. The brake stays. The free plan has five such rules.
+A refusal is mostly a 403 with "error 1010". **Security** > **Analytics** > **Events** shows what was stopped, and by what. Then leave the check on for everything else, and make a rule: **Security** > **Security rules** > **Create rule** > **Custom rules**. When **URI Path** is `/agents.md` or `/PRIVACY.md`, or starts with `/docs/` and ends with `.md`, or starts with `/hello`: **Skip**, and there only **Browser Integrity Check**. The brake stays. The free plan has five such rules.
 
 ### Logs
 
