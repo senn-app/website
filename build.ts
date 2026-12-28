@@ -142,7 +142,8 @@ ${command(`gh attestation verify senn --repo ${new URL(settings.repository).path
 function note() {
   const lines = read('example-note.md').split('\n').filter(line => line.trim()).map(line => {
     const text = escape(line.replace(/^(#+|\d+\.|-)? */, '')).replace(/`([^`]+)`/g, '<code>$1</code>');
-    return `<p${line.startsWith('#') ? ' class="title"' : ''}>${text}</p>`;
+    const kind = line.startsWith('#') ? 'title' : /^\d+\. /.test(line) ? 'finding' : '';
+    return `<p${kind && ` class="${kind}"`}>${text}</p>`;
   });
   return `<div class="note">\n${lines.join('\n')}\n</div>`;
 }

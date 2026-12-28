@@ -87,6 +87,7 @@ pre code { font-size: inherit; }
 .product .note p { max-width: none; margin: 0; }
 .product .note .title { margin-top: 0.75rem; font-weight: 700; }
 .product .note .title:first-child { margin-top: 0; }
+.product .note .finding { margin-top: 0.5rem; }
 .note code { overflow-wrap: anywhere; }
 .product .after { margin: 1.25rem 0 0; }
 .product .after + p { margin: 1rem 0 0; }
