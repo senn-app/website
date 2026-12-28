@@ -46,7 +46,8 @@ Then commit `program`, but only at [a commit that was cleared for the public](#o
 |---|---|
 | The text of the product page | `product.html` |
 | The example note | `example-note.md`. The check compares each line, to its end, with the sentences of the program |
-| The first download | `release.json`. It holds only the version, such as `0.1.0`, and changes with every release. While it is empty, the page says that there is no download |
+| The first download | `release.json`. It is the switch: while its version is empty, the page says that there is no download. With a version, such as `0.1.0`, it shows the steps. They always load the newest release, and the page does not name the version. So nothing has to change here with a later release |
+| The commands under "Install" | `build.ts`. They are the ones in the README of the program, under "Try it". The check compares them character by character, so change them there first |
 | The logo and the icons | `logo/` |
 | The picture for chats | `sketches/share.ts`. It makes `logo/share.png`, 1200 x 630, from the logo and the heading |
 | The sketches | `sketches/*.excalidraw`, on [excalidraw.com](https://excalidraw.com). Each has a tall one for phones |
@@ -63,7 +64,7 @@ After a change to `logo/logo.svg` or to the heading of the product page, make th
 
 After a change to the code in `sketches/`, run `npm run types` there. No workflow does it.
 
-`npm run preview` shows the install block with a made-up release. It goes to `made-up-preview/`, says so on every page, and asks search engines to stay away. Never put it online.
+`npm run preview` shows the page as it is with a download, before there is one. It goes to `made-up-preview/`, says so on every page, and asks search engines to stay away. Never put it online.
 
 ## How it gets online
 
@@ -163,7 +164,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
 
    When both are green, the site and the hello are online. The page says that there is no download yet. The hello answers that it knows no version, and counts nothing.
 8. **The first release**, in senn-app/senn, with its [`versions.json`](#the-file-of-a-release). It has to be made while that repository is public, because GitHub attests nothing for a private one on the free plan, and the page tells people how to check that. The hello finds it within an hour.
-9. **The download.** Put the version into `release.json`, as three numbers without a `v`. The first command must list `senn-linux-x64`, `senn-linux-arm64`, `SHA256SUMS` and `versions.json`:
+9. **The download.** Put the version into `release.json`, as three numbers without a `v`. That is needed only this once, for the first release. The first command must list `senn-linux-x64`, `senn-linux-arm64`, `SHA256SUMS` and `versions.json`:
 
    ```
    gh release view v0.1.0 --repo senn-app/senn --json assets --jq '.assets[].name'
