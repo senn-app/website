@@ -278,6 +278,8 @@ function markdown(file: string) {
   return marked.parse(readFileSync(join(program, file), 'utf8'), { async: false }).trim();
 }
 
+const heading = (file: string) => pick(readFileSync(join(program, file), 'utf8'), /^# (.+)$/m, file);
+
 const git = (...args: string[]) => execFileSync('git', ['-C', program, ...args], { encoding: 'utf8' }).trim();
 
 function docs() {
@@ -298,7 +300,6 @@ function docs() {
   }
   const built = `<p class="built">Built from commit <a href="${settings.repository}/commit/${commit}">${commit.slice(0, 7)}</a>${changed ? ', with changes that are not committed' : ''}.</p>`;
 
-  const heading = (file: string) => pick(readFileSync(join(program, file), 'utf8'), /^# (.+)$/m, file);
   for (const page of pages) {
     const list = pages.map(p => `<li><a href="${p.url}"${p === page ? ' aria-current="page"' : ''}>${escape(heading(p.file))}</a></li>`).join('\n');
     const body = `<nav class="pages" aria-label="Docs">
@@ -319,11 +320,26 @@ ${built}
   }
 }
 
+/** The first page of the docs: every page with its title and its description, those for a start first. */
+function docsIndex() {
+  const list = (some: typeof pages) => `<ul>
+${some.map(p => `<li><a href="${p.url}">${escape(p.title ?? heading(p.file))}</a><p>${escape(p.description)}</p></li>`).join('\n')}
+</ul>`;
+  write('docs/index.html', frame({
+    url: '/docs/', title: 'Docs | Senn', description: 'All pages of the docs of Senn, and what is in each.', className: 'index',
+    body: `<h1>Docs</h1>
+${list(pages.filter(p => !p.more))}
+<h2>More</h2>
+${list(pages.filter(p => p.more))}`,
+  }));
+}
+
 // ---- everything ----
 
 rmSync(out, { recursive: true, force: true });
 write('index.html', productPage());
 docs();
+docsIndex();
 write('404.html', frame({ url: '', title: 'Not found | Senn', description: 'There is no page at this address.', className: 'product', body: '<h1>There is no page here.</h1>\n<p><a href="/docs/">All docs</a></p>' }));
 for (const file of ['style.css', 'pictures', 'logo']) {
   cpSync(join(here, file), join(out, file), { recursive: true });
@@ -342,6 +358,6 @@ if (madeUp) {
 } else {
   cpSync(join(here, 'headers.txt'), join(out, '_headers'));
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${settings.site}/sitemap.xml\n`);
-  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...pages.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/docs/', ...pages.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 console.log(`Built ${out}`);

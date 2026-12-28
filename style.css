@@ -109,6 +109,14 @@ pre code { font-size: inherit; }
 }
 .command button:hover { text-decoration-thickness: 2px; }
 
+/* The first page of the docs */
+.index > h1 { margin: 1.5rem 0 2rem; font-size: clamp(1.875rem, 1.4rem + 2vw, 2.5rem); }
+.index > h2 { margin: 3rem 0 1.25rem; font-size: 1.5rem; }
+.index ul { max-width: var(--text); margin: 0; padding: 0; list-style: none; }
+.index li { margin-bottom: 1.25rem; }
+.index li a { font-weight: 700; }
+.index li p { margin: 0.2rem 0 0; }
+
 /* The docs */
 .docs { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 3rem; padding-top: 1.5rem; }
 .pages { font-size: 1.0625rem; line-height: 1.35; }
