@@ -137,7 +137,7 @@ curl -fsSLO "$FROM/$FILE"
 curl -fsSLO "$FROM/SHA256SUMS"
 sha256sum --check --ignore-missing SHA256SUMS &&
   install -D -m 755 "$FILE" ~/.local/bin/senn`)}
-<p>It must say "OK". If it doesn't, nothing was installed, and you can start again from the first line.</p>
+<p>It must say "OK". If it doesn't, nothing was installed, and you can start again from the first line. If it says that <code>curl</code> isn't found, install that first: <code>apt update &amp;&amp; apt install curl</code>, as root or with <code>sudo</code>.</p>
 <p>Now let it look:</p>
 ${command('~/.local/bin/senn checkup')}
 <p>From your next sign-in on, <code>senn checkup</code> is usually enough. If you're root, keep writing <code>~/.local/bin/senn</code>.</p>
