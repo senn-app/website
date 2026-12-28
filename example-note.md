@@ -1,6 +1,7 @@
 ## Yours to decide
 
 1. postgres listens on port 5432 (tcp) on every network of this server. Databases and admin tools use this port. We cannot see whether a firewall or a login stops strangers.
+   Rated high.
    What to do: Let the program listen on 127.0.0.1 or on the private network only.
 
 ## What we would do, if you let us

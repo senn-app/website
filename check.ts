@@ -134,6 +134,8 @@ for (const line of example.split('\n').filter(l => l.trim())) {
     good = said(text, /^rule\.R-(?!UPD|HOUSE|BLIND)/);
   } else if (/^- /.test(line)) {
     good = said(text, /^rule\.R-(SECRET|UPD-01)/) || unseen(text);
+  } else if (text.startsWith('Rated ')) {
+    good = /^Rated (low|medium|high|critical)\b/.test(text) && said(text, /^why\.(?!rests)/);
   } else {
     good = said(text, /^(opening|all)\./);
   }
