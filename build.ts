@@ -39,6 +39,8 @@ const pick = (text: string, pattern: RegExp, file: string) => {
   }
   return value;
 };
+/** In the code of a text, a flag such as --why stays in one piece at the end of a line. */
+const whole = (code: string) => code.replace(/(?<=^|\s)--?[a-z][\w-]*/gi, '<span class="flag">$&</span>');
 const command = (text: string) => `<pre class="command"><code>${escape(text)}</code></pre>`;
 
 // ---- the frame around every page ----
@@ -175,8 +177,6 @@ function productPage() {
     }
     return String(value);
   });
-  // A flag such as --why stays in one piece at the end of a line.
-  const whole = body.replace(/<pre class="command">.*?<\/pre>/gs, block => block.replace(/(?<=\s)--?[a-z][a-z-]*/g, '<span class="flag">$&</span>'));
   // The page promises nothing that the documentation does not promise. When a sentence changes on one side, somebody has to look at the pair.
   for (const [, inner = ''] of body.slice(body.indexOf('id="never"')).matchAll(/<(?:li|p)>(.*?)<\/(?:li|p)>/gs)) {
     const line = inner.replace(/<\/?code>/g, '');
@@ -195,7 +195,7 @@ function productPage() {
     }
   }
   return frame({
-    url: '/', className: 'product', body: whole,
+    url: '/', className: 'product', body: body.replace(/(?<=<code>).*?(?=<\/code>)/gs, whole),
     title: 'Senn: a free checkup for your Linux server',
     description: "Senn is a small, free program for your own Linux server or VPS. It tells you which system updates are waiting, which ports are open and what it couldn't check.",
   });
@@ -261,6 +261,9 @@ function markdown(file: string) {
       image({ href, text }) {
         const { address, width, height } = picture(file, href);
         return `<span class="scroll" tabindex="0"><img src="${address}" width="${width}" height="${height}" alt="${escape(text)}"></span>`;
+      },
+      codespan({ text }) {
+        return `<code>${whole(escape(text))}</code>`;
       },
       code({ text }) {
         return `<pre tabindex="0"><code>${escape(text)}</code></pre>\n`;
