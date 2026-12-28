@@ -2,6 +2,10 @@
 
 <p>Senn is a small program for the server your apps run on. You run it, and it tells you which system updates are waiting, which ports are open and what it couldn't check. It doesn't change anything yet.</p>
 
+<section aria-labelledby="says">
+<h2 id="says">What it says</h2>
+<p>This is what a note looks like. It's shortened, and the server is made up.</p>
+{{note}}
 <figure class="sheet">
 <picture>
 <source media="(max-width: 40rem)" srcset="/pictures/looks-after-tall.svg" width="{{tall-width}}" height="{{tall-height}}">
@@ -12,11 +16,6 @@
 <p>About the name: in Swiss German, a Senn spends the summer on the alp looking after other people's cows. Here, your apps are the "herd".</p>
 </figcaption>
 </figure>
-
-<section aria-labelledby="says">
-<h2 id="says">What it says</h2>
-<p>This is what a note looks like. It's shortened, and the server is made up.</p>
-{{note}}
 <p class="after">If your app reaches the internet through a tunnel: Senn looks for Cloudflare Tunnel, ngrok and Tailscale. It <a href="/docs/what-it-cannot-see/#tunnels">can miss one</a>, and it can't tell yet which ports they pass on.</p>
 <p>If you run Docker, Senn can also <a href="/docs/known-holes/">look for known holes</a> in the images of your running containers. That's off until you turn it on, and you put the scanner, Trivy, on your server yourself.</p>
 </section>
