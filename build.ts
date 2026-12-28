@@ -105,6 +105,16 @@ ${body}
 
 // ---- the product page ----
 
+/** What it runs on. The files of a release are built for older systems than the one you build yourself. */
+function systems() {
+  if (!release.version) {
+    return "It's a single file for Linux x64. Alpine and very old systems probably won't run it. It can only read waiting updates on Ubuntu and Debian.";
+  }
+  const line = "It's a single file for Linux, for x64 and 64-bit ARM. It runs on Ubuntu from 20.04 on and on Debian from 11 on. It may run on other systems too, but it can't read waiting updates there. It doesn't run on Alpine.";
+  hasPartners(line);
+  return line;
+}
+
 function install() {
   if (!release.version) {
     return `<p>There's no download yet, but you can build it from source. You need the .NET 11 SDK, and gcc or clang.</p>
@@ -151,8 +161,13 @@ function note() {
   return `<div class="note">\n${lines.join('\n')}\n</div>`;
 }
 
-/** What "What it never does" says on the page, and the sentences it stands for, with the file of the program they are in. */
+/** What the page says about the systems and under "What it never does", and the sentences it stands for, with the file of the program they are in. */
 const promises: Record<string, [file: string, sentence: string][]> = {
+  "It's a single file for Linux, for x64 and 64-bit ARM. It runs on Ubuntu from 20.04 on and on Debian from 11 on. It may run on other systems too, but it can't read waiting updates there. It doesn't run on Alpine.": [
+    ['docs/dependencies.md', 'Linux with glibc 2.29 or newer, on x64 or 64-bit ARM. That is Ubuntu from 20.04 on and Debian from 11 on.'],
+    ['docs/dependencies.md', 'It does not run on Alpine, which has another C library.'],
+    ['README.md', 'Waiting updates are read on Ubuntu and Debian.'],
+  ],
   'This is true for the current version:': [['docs/what-it-never-does.md', 'This is Senn as it is today: it only looks.']],
   "Senn itself writes only its own files, and it doesn't restart, delete or pull anything. Some of the system's own tools that it starts keep a log or a cache, as they do whenever somebody runs them.": [
     ['docs/what-it-never-does.md', "Senn itself writes only its own files, and it restarts, deletes and pulls nothing. Some of the system's own tools that it starts keep a log or a cache, as they do whenever somebody runs them."],
@@ -169,8 +184,21 @@ const promises: Record<string, [file: string, sentence: string][]> = {
   ],
 };
 
+/** The page promises nothing that the documentation does not promise. When a sentence changes on one side, somebody has to look at the pair. */
+function hasPartners(line: string) {
+  const partners = promises[line];
+  if (!partners) {
+    throw new Error(`"${line}" has no partner in the docs. The pairs are in build.ts, under "promises"`);
+  }
+  for (const [file, sentence] of partners) {
+    if (!readFileSync(join(program, file), 'utf8').includes(sentence)) {
+      throw new Error(`"${line}" stands for "${sentence}", and ${file} does not say that any more`);
+    }
+  }
+}
+
 function productPage() {
-  const values: Record<string, string | number> = { site: settings.site, systems: release.version ? 'Linux, for x64 and 64-bit ARM' : 'Linux x64', install: install(), note: note() };
+  const values: Record<string, string | number> = { site: settings.site, systems: systems(), install: install(), note: note() };
   for (const [name, file] of [['wide', 'looks-after-wide'], ['tall', 'looks-after-tall'], ['dimmer-wide', 'dimmer-wide'], ['dimmer-tall', 'dimmer-tall']] as const) {
     const svg = read(`pictures/${file}.svg`);
     for (const side of ['width', 'height']) {
@@ -184,21 +212,11 @@ function productPage() {
     }
     return String(value);
   });
-  // The page promises nothing that the documentation does not promise. When a sentence changes on one side, somebody has to look at the pair.
   for (const [, inner = ''] of body.slice(body.indexOf('id="never"')).matchAll(/<(?:li|p)>(.*?)<\/(?:li|p)>/gs)) {
     const line = inner.replace(/<\/?code>/g, '');
     // The link to the full list promises nothing.
-    if (/^<a [^>]*>[^<]*<\/a>$/.test(line)) {
-      continue;
-    }
-    const partners = promises[line];
-    if (!partners) {
-      throw new Error(`"${line}" has no partner in the docs. The pairs are in build.ts, under "promises"`);
-    }
-    for (const [file, sentence] of partners) {
-      if (!readFileSync(join(program, file), 'utf8').includes(sentence)) {
-        throw new Error(`"${line}" stands for "${sentence}", and ${file} does not say that any more`);
-      }
+    if (!/^<a [^>]*>[^<]*<\/a>$/.test(line)) {
+      hasPartners(line);
     }
   }
   return frame({
