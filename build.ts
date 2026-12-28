@@ -247,7 +247,8 @@ function markdown(file: string) {
       },
       table(token) {
         const row = (cells: Tokens.TableCell[], tag: 'th' | 'td') => `<tr>${cells.map(c => `<${tag}${tag === 'th' ? ' scope="col"' : ''}>${this.parser.parseInline(c.tokens)}</${tag}>`).join('')}</tr>`;
-        return `<div class="scroll" tabindex="0">\n<table>\n<thead>${row(token.header, 'th')}</thead>\n<tbody>\n${token.rows.map(r => row(r, 'td')).join('\n')}\n</tbody>\n</table>\n</div>\n`;
+        const numbered = token.rows.every(r => /^\d+$/.test(r[0]?.text ?? ''));
+        return `<div class="scroll" tabindex="0">\n<table${numbered ? ' class="numbered"' : ''}>\n<thead>${row(token.header, 'th')}</thead>\n<tbody>\n${token.rows.map(r => row(r, 'td')).join('\n')}\n</tbody>\n</table>\n</div>\n`;
       },
       html({ text }) {
         throw new Error(`${file} has HTML in it: ${text}`);

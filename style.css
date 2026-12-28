@@ -124,6 +124,8 @@ pre code { font-size: inherit; }
 .article ul, .article ol { padding-left: 1.3em; }
 .article li { margin-bottom: 0.4rem; }
 .article :not(pre) > code { overflow-wrap: anywhere; }
+/* In a table a name stays in one piece. The table gets wider for it, and scrolls when there is no room. */
+.article table code { overflow-wrap: normal; }
 .article p a { overflow-wrap: break-word; }
 .article pre { overflow-x: auto; font-size: 0.9375rem; }
 .scroll { margin-bottom: 1.5rem; overflow-x: auto; }
@@ -134,6 +136,8 @@ span.scroll { display: block; }
 table { width: 100%; border-collapse: collapse; font-size: 1.0625rem; line-height: 1.45; }
 th, td { padding: 0.6rem 1.25rem 0.6rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 td:first-child { min-width: 9rem; }
+/* The build says so when the first column holds only numbers, such as those of steps. */
+.numbered td:first-child { min-width: 0; }
 .built { margin-top: 3.5rem; color: var(--grey); font-size: 1rem; }
 
 /* Where there is room, the list of pages is always open. An older browser shows it closed, and it opens with a click. */
@@ -164,6 +168,9 @@ td:first-child { min-width: 9rem; }
     .command { font-size: 0.9375rem; }
     /* Three columns need more room than a phone has. The table moves sideways, and the third one shows its edge. */
     table:has(th:nth-child(3)) { min-width: 32rem; }
+    /* Beside a long name, the text keeps enough room to read. */
+    td:last-child { min-width: 8.5rem; }
+    td:nth-child(3) { min-width: 12rem; }
     /* flow-root: the box grows with the button when the last line leaves no room beside it. */
     .command { display: flow-root; padding: 0.5rem 1rem 1rem; }
     .command button { position: static; display: block; float: right; margin: 0 -0.5rem 0 0.5rem; }
