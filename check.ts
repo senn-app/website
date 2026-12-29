@@ -119,8 +119,9 @@ const said = (line: string, keys: RegExp) => wording.some(w => keys.test(w.key) 
 const example = readFileSync(join(here, 'example-note.md'), 'utf8');
 /** The findings under "Everything we saw", with their whole id. */
 const seen = [...example.matchAll(/^- `([0-9a-f]{16})` (.+)$/gm)].map(([, id = '', title = '']) => ({ id, title }));
-/** The line that says how to answer. The program puts the first finding into it, with the id that stands beside that one. */
-const how = wording.find(w => w.key === 'yours.how')?.text.replace('{command}', `\`senn answer ${example.match(/^1\. `(\w+)`/m)?.[1]} intended\``);
+/** The line that says how to answer, two sentences of the program. It puts the first finding into the first one. */
+const how = ['yours.how', 'yours.how.ids'].map(key => wording.find(w => w.key === key)?.text).join(' ')
+  .replace('{command}', `\`senn answer ${example.match(/^1\. `(\w+)`/m)?.[1]} intended\``);
 for (const line of example.split('\n').filter(l => l.trim())) {
   const text = line.replace(/^(#+|\d+\.|-)? */, '');
   let good: boolean;
