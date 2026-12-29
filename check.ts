@@ -5,6 +5,7 @@ import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HtmlValidate } from 'html-validate';
 import { headersFor } from './headers.ts';
+import { portalRule } from './portal.ts';
 import portalFrom from './portal/from.json' with { type: 'json' };
 import settings from './settings.json' with { type: 'json' };
 
@@ -99,24 +100,9 @@ for (const file of files.filter(f => f.startsWith('hello'))) {
 if (createHash('sha256').update(readFileSync(join(root, portalFile))).digest('hex') !== portalFrom.sha256) {
   wrong(portalFile, 'is not the file that portal/from.json names');
 }
-const rule = portal.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? '';
-const parts = new Map(rule.split('; ').map(part => part.split(' ')).map(([name = '', ...values]) => [name, values]));
-const hashes = (tag: string) => [...portal.matchAll(new RegExp(`<${tag}([^>]*)>(.*?)</${tag}>`, 'gs'))]
-  // This one is data. A browser never runs it, and no hash lets it in.
-  .filter(([, attributes = '']) => !attributes.startsWith(' type="application/json"'))
-  .map(([, , text = '']) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`);
-for (const tag of ['script', 'style']) {
-  if (!hashes(tag).length || hashes(tag).sort().join(' ') !== parts.get(`${tag}-src`)?.toSorted().join(' ')) {
-    wrong(portalFile, `the hashes under ${tag}-src in its rule are not the ones of its ${tag}`);
-  }
-}
-for (const [name, values] of parts) {
-  if (!['script-src', 'style-src', 'trusted-types', 'require-trusted-types-for'].includes(name) && !/^('none'|data:)$/.test(values.join(' '))) {
-    wrong(portalFile, `its rule allows ${name} ${values.join(' ')}`);
-  }
-}
-if (parts.get('default-src')?.join(' ') !== "'none'") {
-  wrong(portalFile, "its rule does not start from default-src 'none'");
+const { rule, problems: looser } = portalRule(portal);
+for (const problem of looser) {
+  wrong(portalFile, problem);
 }
 
 // The preview has no headers. It never goes online.
