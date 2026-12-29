@@ -170,6 +170,28 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    ```
 
    Or on GitHub: **Settings** > **General** > **Danger Zone** > **Change visibility**.
+
+   Then two settings, right away. The free plan has them for public repositories only. With the first, the workflows in a pull request from outside run only after one of us has allowed it. With the second, nobody can delete `main` or overwrite its history. A normal push to `main` still works, and so does the weekly pull request, because its branch is `numbers`.
+
+   ```
+   gh api --method PUT repos/senn-app/website/actions/permissions/fork-pr-contributor-approval \
+     -f approval_policy=all_external_contributors
+   gh api --method POST repos/senn-app/website/rulesets \
+     -f name='Keep main' -f target=branch -f enforcement=active \
+     -f 'conditions[ref_name][include][]=~DEFAULT_BRANCH' -F 'conditions[ref_name][exclude][]' \
+     -f 'rules[][type]=deletion' -f 'rules[][type]=non_fast_forward'
+   ```
+
+   To see that it worked. This must say `all_external_contributors`, `deletion` and `non_fast_forward`:
+
+   ```
+   gh api repos/senn-app/website/actions/permissions/fork-pr-contributor-approval --jq .approval_policy
+   gh api repos/senn-app/website/rules/branches/main --jq '.[].type'
+   ```
+
+   Or on GitHub, both under **Settings**:
+    - **Actions** > **General** > **Approval for running fork pull request workflows from contributors**: choose **Require approval for all external contributors**, then **Save**.
+    - **Rulesets** > **New ruleset** > **New branch ruleset**. Name: `Keep main`. Change **Disabled** to **Active**. Under **Target branches**, add the default branch. Under the rules, turn on **Restrict deletions** and **Block force pushes**, and nothing else. Then create it.
 4. **The place for the secrets, and a setting.** The first two commands make the place and let only `main` use it. The third allows the pull requests with [the weekly copy of the numbers](#if-the-account-at-cloudflare-is-lost).
 
    ```
