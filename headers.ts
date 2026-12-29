@@ -1,12 +1,12 @@
 // Reads a file of headers as Cloudflare does. check.ts and check-online.ts use it.
 
-/** The headers an address gets. The file has four kinds of lines: a path, a path with one star, "  Name: value", and "  ! Name", which takes away what a block above has set. */
+/** The headers an address gets. What stands after a ? does not count. The file has four kinds of lines: a path, a path with one star, "  Name: value", and "  ! Name", which takes away what a block above has set. */
 export function headersFor(text: string, url: string) {
   const headers = new Map<string, string>();
   for (const block of text.trim().split(/\n(?=\/)/)) {
     const [path = '', ...lines] = block.trim().split('\n').map(l => l.trim()).filter(Boolean);
     const pattern = new RegExp(`^${path.split('*').map(p => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
-    if (!pattern.test(url)) {
+    if (!pattern.test(url.replace(/\?.*/, ''))) {
       continue;
     }
     // In a block, Cloudflare first takes away and then sets, whatever the order of the lines.

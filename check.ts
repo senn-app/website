@@ -129,6 +129,9 @@ if (!pages.get('index.html')?.includes('<p class="made-up">')) {
   if (policy('/portal/') !== `${rule}; frame-ancestors 'none'`) {
     wrong('_headers', `the rule for /portal/ is not the one in ${portalFile}`);
   }
+  if (policy('/portal/there-is-no-such-page') !== policy('/')) {
+    wrong('_headers', 'the rule of the example goes further than /portal/, and our page for a wrong address would lose its look there');
+  }
   if (headersFor(text, '/portal/').get('x-robots-tag') !== 'noindex') {
     wrong('_headers', 'lets a search find /portal/, with its made-up server');
   }

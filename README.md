@@ -50,7 +50,7 @@ When a new one comes:
 2. Look for anything in it that looks like a real server. It becomes public with this repository.
 3. Run `npm run build` and `npm run check`. Then [try it as Cloudflare gives it out](#how-it-gets-online), and open the link on the product page.
 
-The rule for what a browser may load (Content-Security-Policy) is another one here than on our own pages. It stands in the file, with the hashes of its script and its style, and the build copies it into `dist/_headers`. The check allows exactly that script and that style, in this file only. In `headers.txt`, the line with `!` takes our own rule away first. Without it a browser would follow both, and the example would stay empty.
+The rule for what a browser may load (Content-Security-Policy) is another one here than on our own pages. It stands in the file, with the hashes of its script and its style, and the build copies it into `dist/_headers`. The check allows exactly that script and that style, in this file only. In `headers.txt`, the line with `!` takes our own rule away first. Without it a browser would follow both, and the example would stay empty. The rule is only for `/portal/` itself: a wrong address below it gets our own page and our own rule.
 
 It is not in the sitemap, and a header asks search engines to leave it out, so that nobody takes the made-up server for a real one.
 

@@ -53,6 +53,8 @@ async function look() {
   }
   await same('/there-is-no-such-page', '404.html', 404);
   await same('/docs/there-is-no-such-page/', '404.html', 404);
+  // The example has a rule of its own, and a wrong address beside it must not get that.
+  await same('/portal/there-is-no-such-page', '404.html', 404);
   // The link on the front page. What stands after the ? is for the page itself, the server gives out the same file.
   await same('/portal/?data=first-visit', 'portal/index.html', 200);
   if ((await get(`${base}/_headers`)).status !== 404) {
