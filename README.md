@@ -217,6 +217,17 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
 
    If the third command ends with a 409, or the switch is grey, the organisation does not allow it. Turn on the same switch in the settings of the organisation first, then repeat it.
 5. **The two secrets.** Only the owner does this, straight from Cloudflare into GitHub. They go into no chat, no file, no mail and no command.
+
+   First look whether only `main` may use the environment. GitHub also makes an environment by itself when a workflow asks for it, and then every branch may use it:
+
+   ```
+   gh api repos/senn-app/website/environments/cloudflare --jq .deployment_branch_policy.custom_branch_policies
+   gh api repos/senn-app/website/environments/cloudflare/deployment-branch-policies --jq '.branch_policies[].name'
+   ```
+
+   This must say `true` and `main`, and nothing else. On GitHub it is under **Settings** > **Environments** > `cloudflare` > **Deployment branches**: **Selected branches and tags**, and there only `main`. If it is not so, or if there is an error, paste no secret. Do step 4 first, and look again.
+
+   Then the secrets:
     - The place, in one tab on GitHub: **Settings** > **Environments** > `cloudflare` > **Add environment secret**. Leave this tab open.
     - The account ID. In a second tab, in Cloudflare: **Workers & Pages** > **Account Details**. Copy it into the first tab, with the name `CLOUDFLARE_ACCOUNT_ID`, and save it there. Nobody can do anything with it alone. It is a secret here because the logs of the uploads are public, and GitHub hides only secrets in them.
     - The token, in Cloudflare: **Manage account** > **Settings** > **Access management** > **Account API tokens** > **Create token** > **Start from scratch**.
