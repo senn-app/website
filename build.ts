@@ -135,7 +135,7 @@ FROM=${settings.repository}/releases/latest/download
 cd "$(mktemp -d)"
 curl -fsSLO "$FROM/$FILE"
 curl -fsSLO "$FROM/SHA256SUMS"
-sha256sum --check --ignore-missing SHA256SUMS &&
+grep "  $FILE\\$" SHA256SUMS | sha256sum --check &&
   install -D -m 755 "$FILE" ~/.local/bin/senn`)}
 <p>It must say "OK". If it doesn't, nothing was installed, and you can start again from the first line. If it says that <code>curl</code> isn't found, install that first: <code>apt update &amp;&amp; apt install curl</code>, as root or with <code>sudo</code>.</p>
 <p>Now let it look:</p>

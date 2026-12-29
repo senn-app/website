@@ -161,15 +161,17 @@ if (!answers.length || answers.some(id => !shown.includes(`<code>${id}</code>`))
 }
 
 // With a release, the commands under "Install" are the ones of the program's README, character by character and in the same order.
+// This one is only in the README. Any other one that is missing here is a mistake.
+const onlyThere = ['ln -s ~/.local/bin/senn /usr/local/bin/senn'];
 // And the page names the files that the program really releases, no other and none less.
 if (front.includes('/releases/latest/download')) {
   const signs: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
   const steps = front.slice(front.indexOf('id="install"'), front.indexOf('id="use"'));
   const here = [...steps.matchAll(/<pre class="command"><code>(.*?)<\/code><\/pre>/gs)].map(([, code = '']) => code.replace(/<[^>]*>/g, '').replace(/&\w+;/g, sign => signs[sign] ?? sign));
   const tryIt = readFileSync(join(program, 'README.md'), 'utf8').match(/^## Try it\n(.*?)^## /ms)?.[1] ?? '';
-  const there = [...tryIt.matchAll(/^```\n(.*?)\n```$/gms)].map(([, code = '']) => code);
+  const there = [...tryIt.matchAll(/^```\n(.*?)\n```$/gms)].map(([, code = '']) => code).filter(code => !onlyThere.includes(code));
   if (!there.length || there.length !== here.length) {
-    wrong('index.html', `has ${here.length} blocks of commands under "Install", and the README of the program has ${there.length} under "Try it"`);
+    wrong('index.html', `has ${here.length} blocks of commands under "Install", and the README of the program has ${there.length} under "Try it" that belong here`);
   }
   here.forEach((code, i) => {
     if (code !== there[i]) {
