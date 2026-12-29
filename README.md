@@ -137,7 +137,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    ```
    gh release view v0.1.0 --repo senn-app/senn --json assets --jq '.assets[].name'
    ```
-2. **The website, in one push.** On `main`, with this work on it, `program` moves to the commit of the release, and `release.json` gets its version, as three numbers without a `v`. That commit has to be [cleared for the public](#only-a-cleared-commit).
+2. **The website, in one push.** On `main`, with this work on it, `program` moves to the commit of the release, `release.json` gets its version, as three numbers without a `v`, and `portal/from.json` names the same commit, because everybody can find that one. That commit has to be [cleared for the public](#only-a-cleared-commit).
 
    The commands below run in the folder of this repository. Each block stops at its first error, and the shell stays open. Then correct what the error says, and paste the same block again. Go to the next block only when the one before went through.
 
@@ -176,7 +176,30 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
 
    Where `program` was never loaded, the first command complains about a missing file. That does no harm, and the block goes on.
 
-   Then build it, without another folder in `SENN_PROGRAM`:
+   Then build [the example of the portal](#the-example-of-the-portal) from the same commit, in a copy outside of `program`, and compare. This block needs Node 26 or newer. For the rest, 24 is enough:
+
+   ```
+   (
+   set -e
+   node -e 'process.exit(parseInt(process.versions.node) < 26 ? 1 : 0)' || { echo 'The portal needs Node 26 or newer.'; exit 1; }
+   website="$PWD"
+   sum="$(sha256sum < portal/index.html)"
+   commit="$(git -C program rev-parse 'v0.1.0^{commit}')"
+   copy="$(mktemp -d)"
+   git -C program archive "$commit" | tar x -C "$copy"
+   cd "$copy/portal"
+   npm ci --ignore-scripts
+   node build.ts
+   echo "${sum%% *}  dist/portal.html" | sha256sum --check
+   cd "$website"
+   sed -i "s/\"commit\": \"[0-9a-f]*\"/\"commit\": \"$commit\"/" portal/from.json
+   grep "$commit" portal/from.json
+   )
+   ```
+
+   It must say `dist/portal.html: OK`, and then show the line with the commit that now stands in `portal/from.json`. Nothing else changes there. If it says `FAILED`, the example here is not the one of the release, and `portal/from.json` stays as it was. Then stop, and push nothing. First the right file has to [come in](#the-example-of-the-portal).
+
+   Then build the website, without another folder in `SENN_PROGRAM`:
 
    ```
    (
@@ -197,7 +220,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    ```
    (
    set -e
-   git commit -m "The docs come from the first release, and there is a download" program release.json
+   git commit -m "The docs come from the first release, and there is a download" program release.json portal/from.json
    git push origin main
    )
    ```
