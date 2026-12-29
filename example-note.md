@@ -9,7 +9,7 @@ To answer one, type this on the server: `senn answer 93780e intended`, or `wrong
 ## What we would do, if you let us
 
 - 12 security updates wait to be installed. They close holes that are publicly known.
-  What to do: If nothing speaks against it, install what waits. A service may restart on the way.
+  What to do: If you have no reason to hold them back, install them. A service may restart on the way.
 
 ## What we could not see
 
