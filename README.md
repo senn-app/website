@@ -99,32 +99,70 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    ```
 2. **The website, in one push.** On `main`, with this work on it, `program` moves to the commit of the release, and `release.json` gets its version, as three numbers without a `v`. That commit has to be [cleared for the public](#only-a-cleared-commit).
 
-   `program` has to be taken fresh. So the copy that is on your computer goes away first, with everything in it that was not committed. The first command must print nothing, or there is something in it that you may want to keep:
+   The commands below run in the folder of this repository. Each block stops at its first error, and the shell stays open. Then correct what the error says, and paste the same block again. Go to the next block only when the one before went through.
+
+   `program` has to be taken fresh, so the copy that is on your computer goes away, with everything in it that was not committed or not pushed. Look first whether there is something that you want to keep:
 
    ```
-   git -C program status --short
+   (
+   set -e
+   test -f pages.json || { echo 'Go to the folder of the website first.'; exit 1; }
+   copy="$(git rev-parse --git-dir)/modules/program"
+   if test -e program/.git; then
+     git -C program status --short
+     copy="$(git -C program rev-parse --absolute-git-dir)"
+   fi
+   if test -d "$copy"; then
+     git --git-dir="$copy" --no-pager log --oneline --branches HEAD --not --remotes
+     git --git-dir="$copy" --no-pager stash list
+   else
+     echo 'program was never loaded here. There is nothing to lose.'
+   fi
+   )
+   ```
+
+   Go on when it prints nothing, or that `program` was never loaded. Everything else is a file that was not committed, a commit that was never pushed, or a stash, and the next block deletes it for good. Files that git ignores are not in the list.
+
+   ```
+   (
+   set -e
    git submodule deinit --force program
    rm -rf "$(git rev-parse --git-dir)/modules/program"
    git submodule update --init --remote program
    git -C program fetch --tags origin
    git -C program checkout --detach v0.1.0
+   )
    ```
 
-   Where `program` was never loaded, the second command complains about a missing file. That does no harm.
+   Where `program` was never loaded, the first command complains about a missing file. That does no harm, and the block goes on.
 
    Then build it, without another folder in `SENN_PROGRAM`:
 
    ```
+   (
+   set -e
    unset SENN_PROGRAM
+   npm ci --ignore-scripts
    echo '{ "version": "0.1.0" }' > release.json
    npm run types
    npm run build
    npm run check
-   git commit -m "The docs come from the first release, and there is a download" program release.json
-   git push origin main
+   )
    ```
 
-   The build stops when the docs do not have the sentences that stand in `build.ts` under `promises`. The link "Built from commit" on the docs pages comes from the build, there is nothing to change by hand. The push runs the check on GitHub too. It uploads nothing, because the switch for the upload is still off. Go on when it is green.
+   The build stops when the docs do not have the sentences that stand in `build.ts` under `promises`. The link "Built from commit" on the docs pages comes from the build, there is nothing to change by hand.
+
+   Go on when the check is good. Only this block changes something on GitHub:
+
+   ```
+   (
+   set -e
+   git commit -m "The docs come from the first release, and there is a download" program release.json
+   git push origin main
+   )
+   ```
+
+   If the commit is made and only the push fails, repeat the push alone. The push runs the check on GitHub too. It uploads nothing, because the switch for the upload is still off. Go on when it is green.
 3. **This repository is public.** The free GitHub plan has environments with secrets for public repositories only. Before it, look at what becomes public with it: every branch, every pull request, and the history and logs of the workflows.
 
    ```
