@@ -44,7 +44,9 @@ jobs:
           git switch --force-create numbers
           git commit --message 'The weekly check-ins up to last week'
           git push --force origin numbers
-          if [ "$(gh pr list --head numbers --state open --json number --jq length)" = 0 ]; then
+          # Only our own: a fork can have a branch of the same name.
+          ours="$(gh pr list --head numbers --state open --json isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length')"
+          if [ "$ours" = 0 ]; then
             gh pr create --base main --head numbers --title 'The weekly check-ins up to last week' \
               --body 'A copy of https://getsenn.dev/hello/weeks.json. Merge it now or later: next week the same pull request gets the new rows.'
           fi
