@@ -47,10 +47,35 @@ Then commit `program`, but only at [a commit that was cleared for the public](#o
 When a new one comes:
 
 1. Put it in the place of `portal/index.html`, and its commit and SHA-256 (`sha256sum portal/index.html`) into `portal/from.json`.
-2. Look for anything in it that looks like a real server. It becomes public with this repository.
-3. Run `npm run build` and `npm run check`. Then [try it as Cloudflare gives it out](#how-it-gets-online), and open the link on the product page.
+2. Build it yourself from that commit, and compare. First read `package.json`, `.npmrc`, `package-lock.json` and `build.ts` in `portal/` at that commit, because the block runs them. It runs in the folder of this repository, and needs `gh`, and Node 26 or newer. For the website alone, 24 is enough:
 
-The rule for what a browser may load (Content-Security-Policy) is another one here than on our own pages. It stands in the file, with the hashes of its script and its style, and the build copies it into `dist/_headers`. The check allows exactly that script and that style, in this file only. In `headers.txt`, the line with `!` takes our own rule away first. Without it a browser would follow both, and the example would stay empty. The rule is only for `/portal/` itself: a wrong address below it gets our own page and our own rule.
+   ```
+   (
+   set -e
+   node -e 'process.exit(parseInt(process.versions.node) < 26 ? 1 : 0)' || { echo 'The portal needs Node 26 or newer.'; exit 1; }
+   sum="$(sha256sum < portal/index.html)"
+   commit="$(node -p 'require("./portal/from.json").commit')"
+   copy="$(mktemp -d)"
+   gh api "repos/senn-app/senn/tarball/$commit" > "$copy/senn.tgz"
+   tar xzf "$copy/senn.tgz" -C "$copy" --strip-components=1
+   cd "$copy/portal"
+   npm ci --ignore-scripts
+   node build.ts
+   echo "${sum%% *}  dist/portal.html" | sha256sum --check
+   )
+   ```
+
+   The last line must say `dist/portal.html: OK`. If it says `FAILED`, the file is not from that commit. Then it does not come in.
+3. Look for anything in it that looks like a real server. It becomes public with this repository.
+4. Run `npm run build` and `npm run check`. Then [try it as Cloudflare gives it out](#how-it-gets-online), and open the link on the product page.
+
+We take no such file from a stranger, also not when the check on the pull request is green. The check sees that the file fits its sum and its rule. It does not see whether the script in it is a good one. So whoever merges a new file looks at three things:
+
+- The commit in `portal/from.json` is on `main` of senn-app/senn.
+- The file that you built from it yourself has the same sum. Reading the changes does not replace that.
+- The pull request does not also change `check.ts`, `build.ts`, `portal.ts`, `headers.ts`, `headers.txt` or a workflow. If it does, a green check says nothing about the file.
+
+The rule for what a browser may load (Content-Security-Policy) is another one here than on our own pages. It stands in the file, with the hashes of its script and its style, and the build copies it into `dist/_headers`. Build and check allow exactly that script and that style, in this file only, and the rest of the rule must be the one in [`portal.ts`](portal.ts), word for word. In `headers.txt`, the line with `!` takes our own rule away first. Without it a browser would follow both, and the example would stay empty. The rule is only for `/portal/` itself: a wrong address below it gets our own page and our own rule.
 
 It is not in the sitemap, and a header asks search engines to leave it out, so that nobody takes the made-up server for a real one.
 
