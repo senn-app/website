@@ -5,6 +5,11 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), geolocation=(), microphone=()
 
+/portal/*
+  ! Content-Security-Policy
+  Content-Security-Policy: {{portal-rule}}; frame-ancestors 'none'
+  X-Robots-Tag: noindex
+
 /agents.md
   Content-Type: text/plain; charset=utf-8
   X-Robots-Tag: noindex

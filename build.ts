@@ -362,6 +362,18 @@ ${list(pages.filter(p => p.more))}`,
   }));
 }
 
+// ---- the example of the portal ----
+
+/** The rule that stands in the example itself. Its hashes change with every new one, so nobody copies them by hand. */
+function portalRule() {
+  const html = read('portal/index.html');
+  const rule = html.match(/^<meta http-equiv="Content-Security-Policy" content="([a-z-]+(?: [\w:'+/=-]+)*(?:; [a-z-]+(?: [\w:'+/=-]+)*)*)">$/m)?.[1];
+  if (rule === undefined || html.match(/Content-Security-Policy/gi)?.length !== 1) {
+    throw new Error('portal/index.html must have one line <meta http-equiv="Content-Security-Policy" content="...">, in the form that build.ts knows');
+  }
+  return rule;
+}
+
 // ---- everything ----
 
 rmSync(out, { recursive: true, force: true });
@@ -374,6 +386,8 @@ for (const file of ['style.css', 'pictures', 'logo']) {
 }
 // A browser reads no TypeScript. Node takes the types out, as it does with this file.
 write('copy.js', stripTypeScriptTypes(read('copy.ts')));
+mkdirSync(join(out, 'portal'));
+cpSync(join(here, 'portal/index.html'), join(out, 'portal/index.html'));
 cpSync(join(here, 'logo/favicon.ico'), join(out, 'favicon.ico'));
 const fonts = join(here, 'node_modules/@fontsource-variable');
 mkdirSync(join(out, 'fonts'));
@@ -384,7 +398,7 @@ cpSync(join(fonts, 'atkinson-hyperlegible-next/LICENSE'), join(out, 'fonts/LICEN
 if (madeUp) {
   write('robots.txt', 'User-agent: *\nDisallow: /\n');
 } else {
-  cpSync(join(here, 'headers.txt'), join(out, '_headers'));
+  write('_headers', read('headers.txt').replace('{{portal-rule}}', () => portalRule()));
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${settings.site}/sitemap.xml\n`);
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/docs/', ...pages.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
 }

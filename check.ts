@@ -1,8 +1,11 @@
 // Checks what build.ts made: `node check.ts` for dist/, `node check.ts made-up-preview` for the other one.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HtmlValidate } from 'html-validate';
+import { headersFor } from './headers.ts';
+import portalFrom from './portal/from.json' with { type: 'json' };
 import settings from './settings.json' with { type: 'json' };
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -17,8 +20,17 @@ const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(f 
 const pages = new Map(files.filter(f => f.endsWith('.html')).map(f => [f, readFileSync(join(root, f), 'utf8')]));
 const at = (url: string) => url.endsWith('/') ? `${url.slice(1)}index.html` : url.slice(1);
 
+/** The example of the portal. It is built elsewhere and has its own part below. */
+const portalFile = 'portal/index.html';
+const portal = readFileSync(join(root, portalFile), 'utf8');
+/** What it can show with ?data=, by name. */
+const portalData = Object.keys(JSON.parse(portal.match(/<script type="application\/json"[^>]* id="files">(.*?)<\/script>/s)?.[1] ?? '{}'));
+
 const validator = new HtmlValidate({ extends: ['html-validate:standard'], rules: { 'no-inline-style': 'error', 'long-title': 'off', 'require-sri': 'off' } });
 for (const [file, html] of pages) {
+  if (file === portalFile) {
+    continue;
+  }
   for (const result of (await validator.validateString(html)).results) {
     for (const m of result.messages) {
       wrong(`${file}:${m.line}`, `${m.ruleId}: ${m.message}`);
@@ -36,7 +48,11 @@ for (const [file, html] of pages) {
     if (url === '/hello/weeks.json') {
       continue;
     }
-    const [path = '', anchor] = url.split('#');
+    const [address = '', anchor] = url.split('#');
+    const [path = '', query] = address.split('?');
+    if (query !== undefined && !(path === '/portal/' && portalData.some(name => query === `data=${name}`))) {
+      wrong(file, `links to ${url}, and nothing there knows what stands after the ?`);
+    }
     const target = path === '' ? file : at(path);
     if (!files.includes(target)) {
       wrong(file, `links to ${url}, which is not there`);
@@ -77,6 +93,53 @@ for (const file of files.filter(f => /\.(css|js|svg)$/.test(f))) {
 // Every address that starts with /hello belongs to the other Worker, see cloudflare/hello/.
 for (const file of files.filter(f => f.startsWith('hello'))) {
   wrong(file, 'nobody can reach it, the hello answers there');
+}
+
+// The example of the portal: the file as it came, and a rule that lets its own script and style run, and no other.
+if (createHash('sha256').update(readFileSync(join(root, portalFile))).digest('hex') !== portalFrom.sha256) {
+  wrong(portalFile, 'is not the file that portal/from.json names');
+}
+const rule = portal.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? '';
+const parts = new Map(rule.split('; ').map(part => part.split(' ')).map(([name = '', ...values]) => [name, values]));
+const hashes = (tag: string) => [...portal.matchAll(new RegExp(`<${tag}([^>]*)>(.*?)</${tag}>`, 'gs'))]
+  // This one is data. A browser never runs it, and no hash lets it in.
+  .filter(([, attributes = '']) => !attributes.startsWith(' type="application/json"'))
+  .map(([, , text = '']) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`);
+for (const tag of ['script', 'style']) {
+  if (!hashes(tag).length || hashes(tag).sort().join(' ') !== parts.get(`${tag}-src`)?.toSorted().join(' ')) {
+    wrong(portalFile, `the hashes under ${tag}-src in its rule are not the ones of its ${tag}`);
+  }
+}
+for (const [name, values] of parts) {
+  if (!['script-src', 'style-src', 'trusted-types', 'require-trusted-types-for'].includes(name) && !/^('none'|data:)$/.test(values.join(' '))) {
+    wrong(portalFile, `its rule allows ${name} ${values.join(' ')}`);
+  }
+}
+if (parts.get('default-src')?.join(' ') !== "'none'") {
+  wrong(portalFile, "its rule does not start from default-src 'none'");
+}
+
+// The preview has no headers. It never goes online.
+if (!pages.get('index.html')?.includes('<p class="made-up">')) {
+  const text = readFileSync(join(root, '_headers'), 'utf8');
+  for (const line of text.split('\n').filter(l => l.length > 2000)) {
+    wrong('_headers', `a line has ${line.length} characters, and Cloudflare takes 2,000: ${line.slice(0, 40)}`);
+  }
+  const policy = (url: string) => headersFor(text, url).get('content-security-policy');
+  if (policy('/portal/') !== `${rule}; frame-ancestors 'none'`) {
+    wrong('_headers', `the rule for /portal/ is not the one in ${portalFile}`);
+  }
+  if (headersFor(text, '/portal/').get('x-robots-tag') !== 'noindex') {
+    wrong('_headers', 'lets a search find /portal/, with its made-up server');
+  }
+  for (const file of files.filter(f => f !== '_headers' && f !== portalFile)) {
+    if (policy(`/${file.replace(/(^|\/)index\.html$/, '$1')}`) !== policy('/')) {
+      wrong('_headers', `another rule for ${file} than for the product page`);
+    }
+  }
+  if (readFileSync(join(root, 'sitemap.xml'), 'utf8').includes('/portal')) {
+    wrong('sitemap.xml', 'names the example of the portal');
+  }
 }
 
 const front = pages.get('index.html');

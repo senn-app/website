@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { headersFor } from './headers.ts';
 import settings from './settings.json' with { type: 'json' };
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -11,12 +12,7 @@ const { site } = settings;
 const base = process.argv[2] ?? site;
 const real = base === site;
 
-/** The headers of headers.txt for an address. It has three kinds of lines: a path, a path with one star, and "  Name: value". */
-const rules = readFileSync(join(root, '_headers'), 'utf8').split(/\n(?=\/)/).map(block => {
-  const [path = '', ...lines] = block.trim().split('\n');
-  const pattern = new RegExp(`^${path.split('*').map(p => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
-  return { pattern, headers: lines.map(l => ({ name: l.slice(0, l.indexOf(':')).trim(), value: l.slice(l.indexOf(':') + 1).trim() })) };
-});
+const headers = readFileSync(join(root, '_headers'), 'utf8');
 const get = (url: string) => fetch(url, { redirect: 'manual', headers: { 'user-agent': 'getsenn.dev check', 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(20_000) });
 
 async function look() {
@@ -33,7 +29,7 @@ async function look() {
     if (!body.equals(readFileSync(join(root, file)))) {
       wrong(url, `is not the file ${file} as it was built`);
     }
-    for (const { name, value } of rules.filter(r => r.pattern.test(url)).flatMap(r => r.headers)) {
+    for (const [name, value] of headersFor(headers, url)) {
       if (answer.headers.get(name) !== value) {
         wrong(url, `${name} is "${answer.headers.get(name)}"`);
       }
@@ -57,6 +53,8 @@ async function look() {
   }
   await same('/there-is-no-such-page', '404.html', 404);
   await same('/docs/there-is-no-such-page/', '404.html', 404);
+  // The link on the front page. What stands after the ? is for the page itself, the server gives out the same file.
+  await same('/portal/?data=first-visit', 'portal/index.html', 200);
   if ((await get(`${base}/_headers`)).status !== 404) {
     wrong('/_headers', 'is public');
   }
