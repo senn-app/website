@@ -129,7 +129,7 @@ bin/senn checkup`)}`;
   }
   // The commands are the ones of the program's README, word for word. The check compares them.
   return `<p>First pick the account that will run it: root, or your own. Root sees more. Stay with that one, because each account keeps its own records.</p>
-<p>Then run <code>uname -m</code>. If it says <code>x86_64</code>, take these lines as they are. If it says <code>aarch64</code>, change the first line to <code>FILE=senn-linux-arm64</code>.</p>
+<p>Then run <code>uname -m</code>. If it says <code>x86_64</code>, take these lines as they are. If it says <code>aarch64</code>, change the first line to <code>FILE=senn-linux-arm64</code>. There's no file for other processors yet.</p>
 ${command(`FILE=senn-linux-x64
 FROM=${settings.repository}/releases/latest/download
 cd "$(mktemp -d)"
@@ -137,7 +137,7 @@ curl -fsSLO "$FROM/$FILE"
 curl -fsSLO "$FROM/SHA256SUMS"
 grep "  $FILE\\$" SHA256SUMS | sha256sum --check &&
   install -D -m 755 "$FILE" ~/.local/bin/senn`)}
-<p>It must say "OK". If it doesn't, nothing was installed, and you can start again from the first line. If it says that <code>curl</code> isn't found, install that first: <code>apt update &amp;&amp; apt install curl</code>, as root or with <code>sudo</code>.</p>
+<p>It must say "OK". If it doesn't, nothing was installed, and you can start again from the first line. If it says that <code>curl</code> isn't found, install that first: <code>sudo apt update &amp;&amp; sudo apt install curl</code>. As root, leave out <code>sudo</code>.</p>
 <p>Now let it look:</p>
 ${command('~/.local/bin/senn checkup')}
 <p>From your next sign-in on, <code>senn checkup</code> is usually enough. If you're root, keep writing <code>~/.local/bin/senn</code>.</p>
