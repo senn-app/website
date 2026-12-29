@@ -1,6 +1,6 @@
 # getsenn.dev
 
-The website of [Senn](https://github.com/senn-app/senn): one product page and the docs. Plain files, no framework, nothing loaded from another host.
+The website of [Senn](https://github.com/senn-app/senn): one product page, the docs, and [an example of the portal](#the-example-of-the-portal). Plain files, nothing loaded from another host. Our own pages use no framework. The example comes ready built, with Svelte in it.
 
 ## Build it
 
@@ -22,7 +22,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 `dist/` is the whole site. Nothing else goes online.
 
-The code is TypeScript. Node runs it as it is, so there is no step before the build. Node takes the types out but does not check them: `npm run types` does that, here, in `cloudflare/` and in `sketches/`. The only script on the page is `copy.ts`, and the build makes `dist/copy.js` from it.
+The code is TypeScript. Node runs it as it is, so there is no step before the build. Node takes the types out but does not check them: `npm run types` does that, here, in `cloudflare/` and in `sketches/`. The only script on our own pages is `copy.ts`, and the build makes `dist/copy.js` from it. The example of the portal brings its own.
 
 ## Where the docs come from
 
@@ -40,11 +40,26 @@ Then commit `program`, but only at [a commit that was cleared for the public](#o
 
 `pages.json` holds the order, the address, the title and the description of each page. Without a title there, the page takes the one of its file. The first page of the docs lists them in the same order, each with the heading of its file, and those with `more` under "More". A new file in `docs/` stops the build until it is in there, or under `leaveOut` in `settings.json`. A picture that a page shows comes along by itself, as PNG.
 
+## The example of the portal
+
+`portal/index.html` is one file with everything in it, built from `portal/` in the program's repository. It shows a made-up server and goes online as <https://getsenn.dev/portal/>, byte for byte. Nobody changes it here. [`portal/from.json`](portal/from.json) says which commit it was built from, and its SHA-256. The check compares the two.
+
+When a new one comes:
+
+1. Put it in the place of `portal/index.html`, and its commit and SHA-256 (`sha256sum portal/index.html`) into `portal/from.json`.
+2. Look for anything in it that looks like a real server. It becomes public with this repository.
+3. Run `npm run build` and `npm run check`. Then [try it as Cloudflare gives it out](#how-it-gets-online), and open the link on the product page.
+
+The rule for what a browser may load (Content-Security-Policy) is another one here than on our own pages. It stands in the file, with the hashes of its script and its style, and the build copies it into `dist/_headers`. The check allows exactly that script and that style, in this file only. In `headers.txt`, the line with `!` takes our own rule away first. Without it a browser would follow both, and the example would stay empty.
+
+It is not in the sitemap, and a header asks search engines to leave it out, so that nobody takes the made-up server for a real one.
+
 ## Change something
 
 | What | Where |
 |---|---|
 | The text of the product page | `product.html` |
+| The example of the portal | Nothing here. [A new one comes as a whole](#the-example-of-the-portal) |
 | The example note | `example-note.md`. The check compares each line, to its end, with the sentences of the program |
 | The first download | `release.json`. It is the switch: while its version is empty, the page says that there is no download. With a version, such as `0.1.0`, it shows the steps. They always load the newest release, and the page does not name the version. So nothing has to change here with a later release |
 | The commands under "Install" | `build.ts`. They are the ones in the README of the program, under "Try it". The check compares them character by character, so change them there first |
@@ -64,13 +79,13 @@ After a change to `logo/logo.svg` or to the heading of the product page, make th
 
 After a change to the code in `sketches/`, run `npm run types` there. No workflow does it.
 
-`npm run preview` shows the page as it is with a download, before there is one. It goes to `made-up-preview/`, says so on every page, and asks search engines to stay away. Never put it online.
+`npm run preview` shows the page as it is with a download, before there is one. It goes to `made-up-preview/`, says so on every page except the example of the portal, and asks search engines to stay away. Never put it online.
 
 ## How it gets online
 
 A change on `main` starts the workflow [`online.yml`](.github/workflows/online.yml). It builds the site and runs `npm run check`. Only when that is good, it uploads the same files to Cloudflare. Then it compares every address with what was built.
 
-The site is a Cloudflare Worker with static assets: files only, no code of ours. [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) is its setup. `dist/_headers` holds our headers, and it comes from [`headers.txt`](headers.txt).
+The site is a Cloudflare Worker with static assets: files only, no code of ours. [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) is its setup. `dist/_headers` holds our headers, and it comes from [`headers.txt`](headers.txt). The build only adds the rule of [the example](#the-example-of-the-portal).
 
 To try it here, without an account:
 
@@ -414,4 +429,4 @@ GitHub stops this workflow after 60 days without any activity in the repository,
 
 ## Licence
 
-Apache-2.0, see [LICENSE](LICENSE). The typeface is Atkinson Hyperlegible Next and Mono, under the SIL Open Font License. The letters in the sketches are Excalifont, and the word "Senn" in the logo is drawn from Bricolage Grotesque Bold, both under the same licence.
+Apache-2.0, see [LICENSE](LICENSE). The typeface is Atkinson Hyperlegible Next and Mono, under the SIL Open Font License. The letters in the sketches are Excalifont, and the word "Senn" in the logo is drawn from Bricolage Grotesque Bold, both under the same licence. The example of the portal has the two typefaces and Svelte (MIT) in it, and their licences stand at the end of the file.
