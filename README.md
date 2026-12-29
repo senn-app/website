@@ -86,26 +86,45 @@ Beside the site there is a second, small Worker for getsenn.dev/hello. It has it
 
 ### Once, before the first time
 
-The page goes online first, and says that there is no download yet. The download follows with a second push. Until step 7 nothing is uploaded, and until step 6 nothing shows at getsenn.dev. Only step 5 needs secrets. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
+The page goes online together with the first download. Until step 7 nothing is uploaded, and until step 6 nothing shows at getsenn.dev. Only step 5 needs secrets. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
 
-Only steps 5 and 6 need the owner's own hand. For steps 3, 4, 7 and 9 there are commands beside the clicks. They need `gh`, signed in with an account that may administer this repository.
+Only steps 5 and 6 need the owner's own hand. For steps 3, 4 and 7 there are commands beside the clicks. They need `gh`, signed in with an account that may administer this repository.
 
 The two Workers, www and the brake are done, see [how they are set up](#done-already), and so are [the switches](#switches). When something goes wrong on the way, see [When an upload fails halfway](#when-an-upload-fails-halfway).
 
-1. **The program is public.** senn-app/senn is public, as a new repository with one first commit.
-2. **The docs come from there.** The commit that `program` points to here does not exist in the new repository, so every build fails until it is moved, to [a commit that was cleared for the public](#only-a-cleared-commit). Its docs must have the sentences that stand in `build.ts` under `promises`, or the build stops. `release.json` stays empty: `"version": ""`. In this repository, on `main` with this work on it:
+1. **The program and its first release.** senn-app/senn is public, and its first release is out, with [`versions.json`](#the-file-of-a-release). Somebody has loaded the real file with the steps from its README, on a server, and it ran. The release was made while the repository was public, because GitHub attests nothing for a private one on the free plan, and the page tells people how to check that. This must list `senn-linux-x64`, `senn-linux-arm64`, `SHA256SUMS` and `versions.json`:
 
    ```
+   gh release view v0.1.0 --repo senn-app/senn --json assets --jq '.assets[].name'
+   ```
+2. **The website, in one push.** On `main`, with this work on it, `program` moves to the commit of the release, and `release.json` gets its version, as three numbers without a `v`. That commit has to be [cleared for the public](#only-a-cleared-commit).
+
+   `program` has to be taken fresh. So the copy that is on your computer goes away first, with everything in it that was not committed. The first command must print nothing, or there is something in it that you may want to keep:
+
+   ```
+   git -C program status --short
+   git submodule deinit --force program
+   rm -rf "$(git rev-parse --git-dir)/modules/program"
    git submodule update --init --remote program
-   git -C program checkout <the cleared commit>
+   git -C program fetch --tags origin
+   git -C program checkout --detach v0.1.0
+   ```
+
+   Where `program` was never loaded, the second command complains about a missing file. That does no harm.
+
+   Then build it, without another folder in `SENN_PROGRAM`:
+
+   ```
+   unset SENN_PROGRAM
+   echo '{ "version": "0.1.0" }' > release.json
    npm run types
    npm run build
    npm run check
-   git commit -m "The docs come from the new repository" program
+   git commit -m "The docs come from the first release, and there is a download" program release.json
    git push origin main
    ```
 
-   The link "Built from commit" on the docs pages then leads to a commit that exists. It comes from the build, there is nothing to change by hand. The push runs the check on GitHub too. It uploads nothing, because the switch for the upload is still off. Go on when it is green.
+   The build stops when the docs do not have the sentences that stand in `build.ts` under `promises`. The link "Built from commit" on the docs pages comes from the build, there is nothing to change by hand. The push runs the check on GitHub too. It uploads nothing, because the switch for the upload is still off. Go on when it is green.
 3. **This repository is public.** The free GitHub plan has environments with secrets for public repositories only. Before it, look at what becomes public with it: every branch, every pull request, and the history and logs of the workflows.
 
    ```
@@ -165,21 +184,8 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
 
    Or on GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `UPLOAD`, value `on`. Then **Actions** > **Check and put online** > **Run workflow**, and **Test the hello and put it online** > **Run workflow**.
 
-   When both are green, the site and the hello are online. The page says that there is no download yet. The hello answers that it knows no version, and counts nothing.
-8. **The first release**, in senn-app/senn, with its [`versions.json`](#the-file-of-a-release). It has to be made while that repository is public, because GitHub attests nothing for a private one on the free plan, and the page tells people how to check that. The hello finds it within an hour.
-9. **The download.** Put the version into `release.json`, as three numbers without a `v`. That is needed only this once, for the first release. The first command must list `senn-linux-x64`, `senn-linux-arm64`, `SHA256SUMS` and `versions.json`:
-
-   ```
-   gh release view v0.1.0 --repo senn-app/senn --json assets --jq '.assets[].name'
-   echo '{ "version": "0.1.0" }' > release.json
-   npm run build
-   npm run check
-   git commit -m "There is a download" release.json
-   git push origin main
-   ```
-
-   The push starts **Check and put online** by itself. Watch it as in step 7. If the release was built from a newer commit than the one from step 2, move `program` to it in the same push, when it is cleared. Then follow the install block on the page once, on a server.
-10. **The tests.** [The test with AI tools](#the-test-with-ai-tools), below.
+   When both are green, the site and the hello are online. The page shows the download, and https://getsenn.dev/hello names the version of the release. If it says `null`, it found no `versions.json` that it can use: see [The file of a release](#the-file-of-a-release). It asks again within an hour.
+8. **The tests.** Follow the steps on the page once, on a server. Then [the test with AI tools](#the-test-with-ai-tools), below.
 
 ### When an upload fails halfway
 
@@ -196,8 +202,6 @@ The site and the hello are two Workers with a workflow each. When one fails, the
 | Nothing, and **Put online** was skipped | The version before | The variable `UPLOAD` is not `on`, or the run was not on `main` |
 
 If the site cannot be put right on the day of step 6: **Workers & Pages** > `getsenn-dev` > **Domains**, and remove `getsenn.dev`. Then the address leads nowhere, as before, and nobody sees "Hello World". If a later upload is online and wrong, [go back to the version before](#go-back-to-the-version-before).
-
-If the release in step 8 fails, nothing has to be done here. The page goes on saying that there is no download yet.
 
 ### Done already
 
