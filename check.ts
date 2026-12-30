@@ -38,7 +38,7 @@ for (const [file, html] of pages) {
     }
   }
   // Links inside the site, with the part after #.
-  for (const [, attribute, url = ''] of html.matchAll(/\s(href|src|srcset)="([^"]*)"/g)) {
+  for (const [, attribute, url = ''] of html.matchAll(/\s(href|src|srcset|poster)="([^"]*)"/g)) {
     if (/^(https?:|mailto:)/.test(url)) {
       if (attribute !== 'href') {
         wrong(file, `loads ${url}`);
@@ -139,8 +139,11 @@ if (/[—!]/.test(front.replace(/<!DOCTYPE/, '')) || /\p{Extended_Pictographic}/
   wrong('index.html', 'has an em dash, an exclamation mark or an emoji');
 }
 
-// All a first visit can load, not packed, with both sizes of each sketch.
-const first = ['index.html', 'favicon.ico', ...new Set([...front.matchAll(/\s(?:src|srcset|href)="(\/[^"#]+\.\w+)"/g)].map(([, url = '']) => at(url))), 'fonts/atkinson-mono.woff2'];
+// All a first visit can load, not packed, with both sizes of each sketch. A film with preload="none" waits for a click, so only its poster counts.
+const lazy = new Set([...front.matchAll(/<video\b([^>]*)>([\s\S]*?)<\/video>/g)]
+  .filter(([, attributes = '']) => /\bpreload="none"/.test(attributes))
+  .flatMap(([, attributes = '', inner = '']) => [...`${attributes} ${inner}`.matchAll(/\s(?:src|href)="(\/[^"#]+\.\w+)"/g)].map(([, url = '']) => at(url))));
+const first = ['index.html', 'favicon.ico', ...new Set([...front.matchAll(/\s(?:src|srcset|href|poster)="(\/[^"#]+\.\w+)"/g)].map(([, url = '']) => at(url)))].filter(f => !lazy.has(f)).concat('fonts/atkinson-mono.woff2');
 const size = [...new Set(first)].reduce((sum, f) => sum + (existsSync(join(root, f)) ? statSync(join(root, f)).size : 0), 0);
 if (size > 300_000) {
   wrong('index.html', `a first visit loads ${size} bytes`);
