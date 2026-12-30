@@ -139,7 +139,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    ```
    gh release view v0.1.0 --repo senn-app/senn --json assets --jq '.assets[].name'
    ```
-2. **The website, in one push.** On `main`, with this work on it, `program` moves to the commit of the release, `release.json` gets its version, as three numbers without a `v`, and `portal/from.json` names the same commit, because everybody can find that one. That commit has to be [cleared for the public](#only-a-cleared-commit).
+2. **The website, ready in one commit.** On `main`, with this work on it, `program` moves to the commit of the release, `release.json` gets its version, as three numbers without a `v`, and `portal/from.json` names the same commit, because everybody can find that one. That commit has to be [cleared for the public](#only-a-cleared-commit).
 
    Run this block in the folder where `main` is checked out; `git worktree list` shows which one that is:
 
@@ -234,7 +234,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    ```
    (
    set -e
-   test "$(git branch --show-current)" = main
+   test "$(git branch --show-current)" = main || { echo 'Not on main. Run the block at the start of step 2 in the folder where main is checked out.'; exit 1; }
    git commit -m "The docs come from the first release, and there is a download" program release.json portal/from.json
    )
    ```
@@ -248,7 +248,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
 
    Or on GitHub: **Settings** > **General** > **Danger Zone** > **Change visibility**.
 
-   Then two settings, right away. The free plan has them for public repositories only. With the first, the workflows in a pull request from outside run only after one of us has allowed it. With the second, nobody can delete `main` or overwrite its history. A normal push to `main` still works, and so does the weekly pull request, because its branch is `numbers`. The push in step 4 waits until both settings are in place.
+   Then three settings, right away. The first two are for public repositories only, and the free plan has them there. The third can be read and set on a private repository too. With the first, the workflows in a pull request from outside run only after one of us has allowed it. With the second, nobody can delete `main` or overwrite its history. With the third, only actions with a full commit number may run. All ours are pinned already. A normal push to `main` still works, and so does the weekly pull request, because its branch is `numbers`. The push in step 4 waits until all three settings are in place.
 
    ```
    gh api --method PUT repos/senn-app/website/actions/permissions/fork-pr-contributor-approval \
@@ -257,25 +257,30 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
      -f name='Keep main' -f target=branch -f enforcement=active \
      -f 'conditions[ref_name][include][]=~DEFAULT_BRANCH' -F 'conditions[ref_name][exclude][]' \
      -f 'rules[][type]=deletion' -f 'rules[][type]=non_fast_forward'
+   gh api --method PUT repos/senn-app/website/actions/permissions \
+     -F enabled=true -f allowed_actions=all -F sha_pinning_required=true
    ```
 
-   To see that it worked. This must say `all_external_contributors`, `deletion` and `non_fast_forward`:
+   To see that it worked. This must say `all_external_contributors`, `deletion` and `non_fast_forward`, and `true`:
 
    ```
    gh api repos/senn-app/website/actions/permissions/fork-pr-contributor-approval --jq .approval_policy
    gh api repos/senn-app/website/rules/branches/main --jq '.[].type'
+   gh api repos/senn-app/website/actions/permissions --jq .sha_pinning_required
    ```
 
-   Or on GitHub, both under **Settings**:
+   Or on GitHub, all three under **Settings**:
     - **Actions** > **General** > **Approval for running fork pull request workflows from contributors**: choose **Require approval for all external contributors**, then **Save**.
     - **Rulesets** > **New ruleset** > **New branch ruleset**. Name: `Keep main`. Change **Disabled** to **Active**. Under **Target branches**, add the default branch. Under the rules, turn on **Restrict deletions** and **Block force pushes**, and nothing else. Then create it.
+    - **Actions** > **General** > under **Actions permissions**: turn on **Require actions to be pinned to a full-length commit SHA**, then **Save**.
 4. **Push `main`, and wait until both runs are green.** Set `YES` to the commit number from the reader's yes, in the folder where `main` is checked out:
 
    ```
    (
    set -e
-   test "$(git branch --show-current)" = main
-   test "$(git rev-parse HEAD)" = "$YES"
+   test "$(git branch --show-current)" = main || { echo 'Not on main. Go to the folder where main is checked out.'; exit 1; }
+   test -n "$YES" || { echo 'Set YES to the commit number from the yes first.'; exit 1; }
+   test "$(git rev-parse HEAD)" = "$YES" || { echo "Local main is $(git rev-parse HEAD), not $YES."; exit 1; }
    git push origin main
    )
    ```
