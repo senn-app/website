@@ -42,7 +42,7 @@ Then commit `program`, but only at [a commit that was cleared for the public](#o
 
 ## The example of the portal
 
-`portal/index.html` is one file with everything in it, built from `portal/` in the program's repository. It shows a made-up server and goes online as <https://getsenn.dev/portal/>, byte for byte. Nobody changes it here. [`portal/from.json`](portal/from.json) says which commit it was built from, and its SHA-256. The check compares the two.
+`portal/index.html` is one file with everything in it, built from `portal/` in the program's repository. It shows a made-up server and goes online as <https://getsenn.dev/portal/>, byte for byte. Nobody changes it here. [`portal/from.json`](portal/from.json) says which commit it was built from, and its SHA-256. The check compares the file with that sum.
 
 When a new one comes:
 
