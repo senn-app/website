@@ -141,7 +141,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    ```
 2. **The website, ready in one commit.** On `main`, with this work on it, `program` moves to the commit of the release, `release.json` gets its version, as three numbers without a `v`, and `portal/from.json` names the same commit, because everybody can find that one. That commit has to be [cleared for the public](#only-a-cleared-commit).
 
-   Run this block in the folder where `main` is checked out; `git worktree list` shows which one that is:
+   Push `lucahost/next-docs` before this, so GitHub has the commit the reader said yes to. Run this block in the folder where `main` is checked out, with `YES` set to that commit's full number; `git worktree list` shows which one that is:
 
    ```
    (
@@ -150,6 +150,8 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    git switch main
    git merge --ff-only origin/main
    git merge --ff-only origin/lucahost/next-docs
+   test -n "$YES" || { echo 'Set YES to the full commit number from the yes first.'; exit 1; }
+   test "$(git rev-parse HEAD)" = "$YES" || { echo "main is $(git rev-parse HEAD), not $YES. Push lucahost/next-docs first."; exit 1; }
    )
    ```
 
