@@ -375,7 +375,8 @@ write('index.html', productPage());
 docs();
 docsIndex();
 write('404.html', frame({ url: '', title: 'Not found | Senn', description: 'There is no page at this address.', className: 'product', body: '<h1>There is no page here.</h1>\n<p><a href="/docs/">All docs</a></p>' }));
-for (const file of ['style.css', 'pictures', 'logo', 'film']) {
+// install.sh goes online as it stands here, byte for byte.
+for (const file of ['style.css', 'pictures', 'logo', 'film', 'install.sh']) {
   cpSync(join(here, file), join(out, file), { recursive: true });
 }
 // A browser reads no TypeScript. Node takes the types out, as it does with this file.

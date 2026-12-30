@@ -15,5 +15,5 @@
     "lib": ["es2024", "dom", "dom.iterable"],
     "types": ["node"]
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "install-test/*.ts"]
 }

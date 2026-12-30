@@ -10,6 +10,10 @@
   Content-Security-Policy: {{portal-rule}}; frame-ancestors 'none'
   X-Robots-Tag: noindex
 
+/install.sh
+  Content-Type: text/plain; charset=utf-8
+  X-Robots-Tag: noindex
+
 /agents.md
   Content-Type: text/plain; charset=utf-8
   X-Robots-Tag: noindex

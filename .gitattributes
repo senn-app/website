@@ -1,2 +1,4 @@
 # Built elsewhere, and never changed here, not even a line ending.
 /portal/index.html -text -whitespace
+# A shell cannot read it with the line endings of Windows.
+/install.sh text eol=lf

@@ -9,7 +9,8 @@
     "build": "node build.ts",
     "preview": "node build.ts --made-up",
     "check": "node check.ts",
-    "types": "tsc --noEmit"
+    "types": "tsc --noEmit",
+    "test-install": "node install-test/run.ts"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-mono": "6.0.0",
