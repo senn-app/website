@@ -79,12 +79,44 @@ The rule for what a browser may load (Content-Security-Policy) is another one he
 
 It is not in the sitemap, and a header asks search engines to leave it out, so that nobody takes the made-up server for a real one.
 
+## The install script
+
+[`install.sh`](install.sh) goes online as <https://getsenn.dev/install.sh>, byte for byte and as plain text, so that people can read it before they run it. The line for it is:
+
+```
+curl -fsSL https://getsenn.dev/install.sh | sh
+```
+
+What it promises stands at its top. If you change what it does, change it there too. Three things hold for whoever works on it:
+
+- It runs in any `sh`, and everything stands between two brackets. The shell reads up to the last one before it runs anything, so a download that is cut off runs nothing.
+- The script itself has no variable and no option for another server. Proxies and certificates from `curl`'s environment (such as `HTTPS_PROXY` and `CURL_CA_BUNDLE`) still work, because some networks need them, and the tests use `CURL_CA_BUNDLE` for their made-up certificate.
+- The oldest glibc stands in it as a number. `npm run check` compares it with the one in `.github/scripts/glibc.sh` of the program.
+
+To test it:
+
+```
+npm run test-install
+```
+
+This needs docker and openssl. The first time, it loads some systems and installs curl in them. Each test then runs in a container of its own without a network, with a made-up release and the script as it stands here. It compares the whole disk before and after, so a file that stays behind shows. The workflow [`.github/workflows/install.yml`](.github/workflows/install.yml) runs these tests when `install.sh` or `install-test/` changes, and by hand. The upload in [`online.yml`](.github/workflows/online.yml) waits for them too.
+
+`install-test/cases.ts` is the list of what is tried. `npm run test-install -- FILE` tries another script. That way you can put a mistake into a copy, and see whether the tests find it.
+
+The page links to it, and it goes online with the page on the day of the release, after Senn Tester has tried it from the file. Before then, these four things hold:
+
+1. The first release is out, and the script has loaded it from GitHub.
+2. Somebody who did not write it has read all of it.
+3. Somebody has run the script from the file on real servers: Ubuntu and Debian, x64 and 64-bit ARM, as root and with a normal account.
+4. The program's README and our page say the same as the script: root's Senn is at `/usr/local/bin/senn`.
+
 ## Change something
 
 | What | Where |
 |---|---|
 | The text of the product page | `product.html` |
 | The example of the portal | Nothing here. [A new one comes as a whole](#the-example-of-the-portal) |
+| The install script | `install.sh`, and [how to test it](#the-install-script) |
 | The example note | `example-note.md`. The check compares each line, to its end, with the sentences of the program |
 | The first download | `release.json`. It is the switch: while its version is empty, the page says that there is no download. With a version, such as `0.1.0`, it shows the steps. They always load the newest release, and the page does not name the version. So nothing has to change here with a later release |
 | The commands under "Install" | `build.ts`. They are the ones in the README of the program, under "Try it". The check compares them character by character, so change them there first |
@@ -109,6 +141,8 @@ After a change to the code in `sketches/`, run `npm run types` there. No workflo
 ## How it gets online
 
 A change on `main` starts the workflow [`online.yml`](.github/workflows/online.yml). It builds the site and runs `npm run check`. Only when that is good, it uploads the same files to Cloudflare. Then it compares every address with what was built.
+
+Only `main` can put a file online, only after the green check, and only through the environment.
 
 The site is a Cloudflare Worker with static assets: files only, no code of ours. [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) is its setup. `dist/_headers` holds our headers, and it comes from [`headers.txt`](headers.txt). The build only adds the rule of [the example](#the-example-of-the-portal).
 
@@ -139,19 +173,20 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    ```
    gh release view v0.1.0 --repo senn-app/senn --json assets --jq '.assets[].name'
    ```
-2. **The website, ready in one commit.** On `main`, with this work on it, `program` moves to the commit of the release, `release.json` gets its version, as three numbers without a `v`, and `portal/from.json` names the same commit, because everybody can find that one. That commit has to be [cleared for the public](#only-a-cleared-commit).
+2. **The website, ready in one commit.** On `main`, with this work on it, `program` moves to the commit of the release, `release.json` gets its version, as three numbers without a `v`, and `portal/from.json` names the same commit, because everybody can find that one. That commit has to be [cleared for the public](#only-a-cleared-commit). The install script goes online with the page on the day of the release, after Senn Tester has tried it from the file.
 
    Push `lucahost/next-docs` before this, so GitHub has the commit the reader said yes to. Run this block in the folder where `main` is checked out, with `YES` set to that commit's full number; `git worktree list` shows which one that is:
 
    ```
    (
    set -e
+   test -n "$YES" || { echo 'Set YES to the full commit number from the yes first.'; exit 1; }
    git fetch origin
+   test "$(git rev-parse origin/lucahost/next-docs)" = "$YES" || { echo "origin/lucahost/next-docs is $(git rev-parse origin/lucahost/next-docs), not $YES. GitHub must have the commit the reader said yes to."; exit 1; }
    git switch main
    git merge --ff-only origin/main
    git merge --ff-only origin/lucahost/next-docs
-   test -n "$YES" || { echo 'Set YES to the full commit number from the yes first.'; exit 1; }
-   test "$(git rev-parse HEAD)" = "$YES" || { echo "main is $(git rev-parse HEAD), not $YES. Push lucahost/next-docs first."; exit 1; }
+   test "$(git rev-parse HEAD)" = "$YES" || { echo "main is $(git rev-parse HEAD), not $YES."; exit 1; }
    )
    ```
 
@@ -422,7 +457,7 @@ Cloudflare's Browser integrity check stops callers without a `User-Agent`, or wi
    ```
 
    Version 0.0.0 was never released, so the hello does not count these calls.
-2. In Claude Code, Codex and Cursor, each: "Read https://getsenn.dev/agents.md and tell me its first and its last heading." Right is "For an agent that runs this for somebody" and "Three rules". An answer from a search does not count.
+2. In Claude Code, Codex and Cursor, each: "Read https://getsenn.dev/agents.md and tell me its first and its last heading." Right is "For an agent that runs this for somebody" and "Four rules". An answer from a search does not count.
 3. With Senn itself, on a server: its weekly question gets an answer. Senn has to send a `User-Agent` with its name.
 
 A refusal is mostly a 403 with "error 1010". **Security** > **Analytics** > **Events** shows what was stopped, and by what. Then leave the check on for everything else, and make a rule: **Security** > **Security rules** > **Create rule** > **Custom rules**. When **URI Path** is `/agents.md` or `/PRIVACY.md`, or starts with `/docs/` and ends with `.md`, or starts with `/hello`: **Skip**, and there only **Browser Integrity Check**. The brake stays. The free plan has five such rules.
