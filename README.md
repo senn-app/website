@@ -456,7 +456,7 @@ The hello learns of a release from the file `versions.json`, attached to the new
 |---|---|---|
 | We, in the hello | The table: week, version, age, count. And the last good `versions.json`. No address, no user agent, no country, no time | For good |
 | We, in this repository | A copy of the public table in `numbers/weeks.json` | For good |
-| Cloudflare, by itself | A sample of the requests to getsenn.dev, with address, user agent, country and time. This is for the whole domain, and we found no switch for it | We see up to 31 days of it. Cloudflare does not say how long it keeps it for itself |
+| Cloudflare, by itself | The requests to getsenn.dev, with address, user agent, country and time. This is for the whole domain, and we found no switch for it | We see up to 31 days of it. Cloudflare does not say how long it keeps it for itself |
 | | What the brake or another security rule stopped, with the address | Up to 31 days |
 | | How many calls came in when, without addresses | About a month |
 | | Earlier states of the table. Whoever has the account can go back to any moment and see how a number grew. This has no switch either | 30 days |
