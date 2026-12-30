@@ -56,7 +56,7 @@
 <h2 id="never">What it never does</h2>
 <p>This is true for the current version:</p>
 <ul>
-<li>Senn itself writes only its own files, and it doesn't restart, delete or pull anything. Some of the system's own tools that it starts keep a log or a cache, as they do whenever somebody runs them.</li>
+<li>Senn itself writes only its own files, and it doesn't restart, delete or pull anything. Some programs that it starts or asks write to files of their own, as they do whenever somebody uses them.</li>
 <li>It doesn't open files that look like secrets. The only exception is an access file for Kubernetes (kubeconfig), if you name one with <code>--kubeconfig</code> or in <code>KUBECONFIG</code>.</li>
 <li>It doesn't start by itself, and it installs nothing that does.</li>
 <li>When you run it, it asks getsenn.dev at most once a week whether a newer Senn is out. It sends its version and a number from 1 to 4. The first note tells you before that happens, and <code>senn plugin off hello</code> turns it off. It sends nothing else to anybody outside, unless you turn something on.</li>

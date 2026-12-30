@@ -175,8 +175,8 @@ const promises: Record<string, [file: string, sentence: string][]> = {
     ['README.md', 'Waiting updates are read on Ubuntu and Debian.'],
   ],
   'This is true for the current version:': [['docs/what-it-never-does.md', 'This is Senn as it is today: it only looks.']],
-  "Senn itself writes only its own files, and it doesn't restart, delete or pull anything. Some of the system's own tools that it starts keep a log or a cache, as they do whenever somebody runs them.": [
-    ['docs/what-it-never-does.md', "Senn itself writes only its own files, and it restarts, deletes and pulls nothing. Some of the system's own tools that it starts keep a log or a cache, as they do whenever somebody runs them."],
+  "Senn itself writes only its own files, and it doesn't restart, delete or pull anything. Some programs that it starts or asks write to files of their own, as they do whenever somebody uses them.": [
+    ['docs/what-it-never-does.md', "Senn itself writes only its own files, and it restarts, deletes and pulls nothing. Some programs that it starts or asks write to files of their own, as they do whenever somebody uses them."],
   ],
   "It doesn't open files that look like secrets. The only exception is an access file for Kubernetes (kubeconfig), if you name one with --kubeconfig or in KUBECONFIG.": [
     ['docs/what-it-never-does.md', 'It does not open files that look like secrets, except for the kubeconfig that you name, with `--kubeconfig` or in `KUBECONFIG`.'],
