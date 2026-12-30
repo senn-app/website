@@ -216,22 +216,34 @@ if (!answers.length || answers.some(id => !shown.includes(`<code>${id}</code>`))
   wrong('index.html', `answers ${answers.join(', ') || 'nothing'}, and the example has no such finding`);
 }
 
-// With a release, the commands under "Install" are the ones of the program's README, character by character and in the same order.
+// With a release, the commands under "Install" are the first four blocks of "Try it" in the program's README, character by character and in the same order.
+// The fifth block is the text to paste into an AI tool, under "Use it with your AI tool" on our page, with our address filled in.
 // And the page names the files that the program really releases, no other and none less.
 if (front.includes('/releases/latest/download')) {
   const signs: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
-  const steps = front.slice(front.indexOf('id="install"'), front.indexOf('id="use"'));
-  const here = [...steps.matchAll(/<pre class="command"><code>(.*?)<\/code><\/pre>/gs)].map(([, code = '']) => code.replace(/<[^>]*>/g, '').replace(/&\w+;/g, sign => signs[sign] ?? sign));
+  const commandsIn = (html: string) => [...html.matchAll(/<pre class="command"><code>(.*?)<\/code><\/pre>/gs)].map(([, code = '']) => code.replace(/<[^>]*>/g, '').replace(/&\w+;/g, sign => signs[sign] ?? sign));
+  const here = commandsIn(front.slice(front.indexOf('id="install"'), front.indexOf('id="use"')));
+  const hereAi = commandsIn(front.slice(front.indexOf('id="ai"'), front.indexOf('id="next"')));
   const tryIt = readFileSync(join(program, 'README.md'), 'utf8').match(/^## Try it\n(.*?)^## /ms)?.[1] ?? '';
   const there = [...tryIt.matchAll(/^```\n(.*?)\n```$/gms)].map(([, code = '']) => code);
-  if (!there.length || there.length !== here.length) {
-    wrong('index.html', `has ${here.length} blocks of commands under "Install", and the README of the program has ${there.length} under "Try it" that belong here`);
+  const thereInstall = there.slice(0, -1);
+  const thereAi = (there.at(-1) ?? '').replaceAll('https://getsenn.dev', settings.site);
+  if (there.length !== 5) {
+    wrong('README.md of the program', `has ${there.length} blocks of commands under "Try it", and it must have 5: four for "Install" and one to paste into an AI tool`);
+  }
+  if (!here.length || here.length !== thereInstall.length) {
+    wrong('index.html', `has ${here.length} blocks of commands under "Install", and the README of the program has ${thereInstall.length} under "Try it" without the one for the AI tool`);
   }
   here.forEach((code, i) => {
-    if (code !== there[i]) {
-      wrong('index.html', `these commands are not the ones in the README of the program:\n${code}\nThere it says:\n${there[i] ?? '(nothing)'}`);
+    if (code !== thereInstall[i]) {
+      wrong('index.html', `block ${i + 1} of the commands under "Install" is not block ${i + 1} of "Try it" in the README of the program:\n${code}\nThere it says:\n${thereInstall[i] ?? '(nothing)'}`);
     }
   });
+  if (hereAi.length !== 1) {
+    wrong('index.html', `has ${hereAi.length} blocks of commands under "Use it with your AI tool", and it must have 1: the fifth block of "Try it" in the README of the program`);
+  } else if (hereAi[0] !== thereAi) {
+    wrong('index.html', `the block under "Use it with your AI tool" is not the fifth block of "Try it" in the README of the program:\n${hereAi[0]}\nThere it says:\n${thereAi}`);
+  }
   const released = readFileSync(join(program, '.github/scripts/release.sh'), 'utf8').match(/^built=\((.+)\)$/m)?.[1]?.split(' ') ?? [];
   const named = new Set(front.match(/senn-linux-\w+/g));
   if (!released.length || [...named].sort().join(' ') !== released.sort().join(' ')) {
