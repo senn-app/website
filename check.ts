@@ -105,6 +105,21 @@ for (const problem of looser) {
   wrong(portalFile, problem);
 }
 
+// People run this one on their servers, often as root. It has to be the script that stands here, byte for byte.
+const installFile = 'install.sh';
+if (!files.includes(installFile)) {
+  wrong(installFile, 'is not there');
+} else if (!readFileSync(join(root, installFile)).equals(readFileSync(join(here, installFile)))) {
+  wrong(installFile, 'is not the one of this repository, byte for byte');
+}
+
+// It refuses an older glibc than the program promises. The program has that number in one place.
+const refuses = readFileSync(join(here, installFile), 'utf8').match(/^oldest_minor=(\d+)$/m)?.[1];
+const promised = readFileSync(join(program, '.github/scripts/glibc.sh'), 'utf8').match(/^promised=2\.(\d+)$/m)?.[1];
+if (!refuses || refuses !== promised) {
+  wrong(installFile, `takes glibc from 2.${refuses ?? '?'} on, and the program promises 2.${promised ?? '?'} in .github/scripts/glibc.sh`);
+}
+
 // The preview has no headers. It never goes online.
 if (!pages.get('index.html')?.includes('<p class="made-up">')) {
   const text = readFileSync(join(root, '_headers'), 'utf8');
@@ -117,6 +132,9 @@ if (!pages.get('index.html')?.includes('<p class="made-up">')) {
   }
   if (policy('/portal/there-is-no-such-page') !== policy('/')) {
     wrong('_headers', 'the rule of the example goes further than /portal/, and our page for a wrong address would lose its look there');
+  }
+  if (headersFor(text, `/${installFile}`).get('content-type') !== 'text/plain; charset=utf-8') {
+    wrong('_headers', `does not say that ${installFile} is plain text, and a browser would not show it`);
   }
   if (headersFor(text, '/portal/').get('x-robots-tag') !== 'noindex') {
     wrong('_headers', 'lets a search find /portal/, with its made-up server');
@@ -216,8 +234,8 @@ if (!answers.length || answers.some(id => !shown.includes(`<code>${id}</code>`))
   wrong('index.html', `answers ${answers.join(', ') || 'nothing'}, and the example has no such finding`);
 }
 
-// With a release, the commands under "Install" are the first four blocks of "Try it" in the program's README, character by character and in the same order.
-// The fifth block is the text to paste into an AI tool, under "Use it with your AI tool" on our page, with our address filled in.
+// With a release, the commands under "Install" are the ones of "Try it" in the program's README, character by character and in the same order.
+// The README has the one line, the checkups, the AI paste, the steps "By hand" and the GitHub check. The AI paste block stands under "Use it with your AI tool" on our page, with our address filled in.
 // And the page names the files that the program really releases, no other and none less.
 if (front.includes('/releases/latest/download')) {
   const signs: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
@@ -226,23 +244,35 @@ if (front.includes('/releases/latest/download')) {
   const hereAi = commandsIn(front.slice(front.indexOf('id="ai"'), front.indexOf('id="next"')));
   const tryIt = readFileSync(join(program, 'README.md'), 'utf8').match(/^## Try it\n(.*?)^## /ms)?.[1] ?? '';
   const there = [...tryIt.matchAll(/^```\n(.*?)\n```$/gms)].map(([, code = '']) => code);
-  const thereInstall = there.slice(0, -1);
-  const thereAi = (there.at(-1) ?? '').replaceAll('https://getsenn.dev', settings.site);
-  if (there.length !== 5) {
-    wrong('README.md of the program', `has ${there.length} blocks of commands under "Try it", and it must have 5: four for "Install" and one to paste into an AI tool`);
+  if (!/^### By hand$/m.test(tryIt)) {
+    wrong('README.md of the program', 'has no section "By hand" under "Try it"');
   }
-  if (!here.length || here.length !== thereInstall.length) {
-    wrong('index.html', `has ${here.length} blocks of commands under "Install", and the README of the program has ${thereInstall.length} under "Try it" without the one for the AI tool`);
+  if (!/^### Who built it$/m.test(tryIt)) {
+    wrong('README.md of the program', 'has no section "Who built it" under "Try it"');
   }
-  here.forEach((code, i) => {
-    if (code !== thereInstall[i]) {
-      wrong('index.html', `block ${i + 1} of the commands under "Install" is not block ${i + 1} of "Try it" in the README of the program:\n${code}\nThere it says:\n${thereInstall[i] ?? '(nothing)'}`);
-    }
-  });
+  if (there.length !== 6) {
+    wrong('README.md of the program', `has ${there.length} blocks of commands under "Try it", and it must have 6: the one line, the two checkup commands, the AI paste, the steps by hand, and the GitHub check`);
+  }
+  if (!there.includes('curl -fsSL https://getsenn.dev/install.sh | sh')) {
+    wrong('README.md of the program', 'has no one-line install command under "Try it" yet: it still has only the old steps');
+  }
+  const thereInstall = there.length === 6 ? [there[0] ?? '', there[1] ?? '', there[2] ?? '', there[4] ?? '', there[5] ?? ''].map(code => code.replaceAll('https://getsenn.dev', settings.site)) : [];
+  if (here.length !== 5) {
+    wrong('index.html', `has ${here.length} blocks of commands under "Install", and it must have 5: the one line, the two checkup commands, the steps by hand, and the GitHub check`);
+  } else if (there.length === 6) {
+    here.forEach((code, i) => {
+      if (code !== thereInstall[i]) {
+        wrong('index.html', `block ${i + 1} of the commands under "Install" is not its block under "Try it" in the README of the program:\n${code}\nThere it says:\n${thereInstall[i] ?? '(nothing)'}`);
+      }
+    });
+  }
   if (hereAi.length !== 1) {
-    wrong('index.html', `has ${hereAi.length} blocks of commands under "Use it with your AI tool", and it must have 1: the fifth block of "Try it" in the README of the program`);
-  } else if (hereAi[0] !== thereAi) {
-    wrong('index.html', `the block under "Use it with your AI tool" is not the fifth block of "Try it" in the README of the program:\n${hereAi[0]}\nThere it says:\n${thereAi}`);
+    wrong('index.html', `has ${hereAi.length} blocks of commands under "Use it with your AI tool", and it must have 1: the AI paste block of "Try it" in the README of the program`);
+  } else if (there.length === 6) {
+    const thereAi = (there[3] ?? '').replaceAll('https://getsenn.dev', settings.site);
+    if (hereAi[0] !== thereAi) {
+      wrong('index.html', `the block under "Use it with your AI tool" is not the AI paste block of "Try it" in the README of the program:\n${hereAi[0]}\nThere it says:\n${thereAi}`);
+    }
   }
   const released = readFileSync(join(program, '.github/scripts/release.sh'), 'utf8').match(/^built=\((.+)\)$/m)?.[1]?.split(' ') ?? [];
   const named = new Set(front.match(/senn-linux-\w+/g));
