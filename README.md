@@ -126,9 +126,11 @@ Beside the site there is a second, small Worker for getsenn.dev/hello. It has it
 
 ### Once, before the first time
 
-The page goes online together with the first download. Until step 7 nothing is uploaded, and until step 6 nothing shows at getsenn.dev. Only step 5 needs secrets. Nothing here costs money: the free plans of Cloudflare and GitHub are enough.
+The page goes online together with the first download. Until step 8 nothing is uploaded, and until step 7 nothing shows at getsenn.dev. Only step 6 needs secrets. Once the repository is public, nothing here costs money: the free plans of Cloudflare and GitHub are enough.
 
-Only steps 5 and 6 need the owner's own hand. For steps 3, 4 and 7 there are commands beside the clicks. They need `gh`, signed in with an account that may administer this repository.
+Do all these steps on the same day, because the public program already names <https://getsenn.dev/hello/weeks.json>.
+
+Only steps 6 and 7 need the owner's own hand. For steps 3, 4, 5 and 8 there are commands beside the clicks. They need `gh`, signed in with an account that may administer this repository.
 
 The two Workers, www and the brake are done, see [how they are set up](#done-already), and so are [the switches](#switches). When something goes wrong on the way, see [When an upload fails halfway](#when-an-upload-fails-halfway).
 
@@ -139,7 +141,19 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    ```
 2. **The website, in one push.** On `main`, with this work on it, `program` moves to the commit of the release, `release.json` gets its version, as three numbers without a `v`, and `portal/from.json` names the same commit, because everybody can find that one. That commit has to be [cleared for the public](#only-a-cleared-commit).
 
-   The commands below run in the folder of this repository. Each block stops at its first error, and the shell stays open. Then correct what the error says, and paste the same block again. Go to the next block only when the one before went through.
+   Run this block in the folder where `main` is checked out; `git worktree list` shows which one that is:
+
+   ```
+   (
+   set -e
+   git fetch origin
+   git switch main
+   git merge --ff-only origin/main
+   git merge --ff-only origin/lucahost/next-docs
+   )
+   ```
+
+   The commands below run in that folder. Each block stops at its first error, and the shell stays open. Then correct what the error says, and paste the same block again. Go to the next block only when the one before went through.
 
    `program` has to be taken fresh, so the copy that is on your computer goes away, with everything in it that was not committed or not pushed. Look first whether there is something that you want to keep:
 
@@ -215,18 +229,18 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
 
    The build stops when the docs do not have the sentences that stand in `build.ts` under `promises`. The link "Built from commit" on the docs pages comes from the build, there is nothing to change by hand.
 
-   Go on when the check is good. Only this block changes something on GitHub:
+   Go on when the check is good. This block makes the commit on `main`, and does not push:
 
    ```
    (
    set -e
+   test "$(git branch --show-current)" = main
    git commit -m "The docs come from the first release, and there is a download" program release.json portal/from.json
-   git push origin main
    )
    ```
 
-   If the commit is made and only the push fails, repeat the push alone. The push runs the check on GitHub too. It uploads nothing, because the switch for the upload is still off. Go on when it is green.
-3. **This repository is public.** The free GitHub plan has environments with secrets for public repositories only. Before it, look at what becomes public with it: every branch, every pull request, and the history and logs of the workflows.
+   A reader reads exactly that commit. Do not push it yet: runs of a private repository cost money, and they stop when the limit is used up. Go on to step 3 only when the reader has said yes to it.
+3. **This repository is public.** The free GitHub plan has environments with secrets for public repositories only. Before it, look at what becomes public with it: every branch that is on GitHub, every pull request, and the history and logs of the workflows. The commit from step 2 is still local, and is pushed in step 4.
 
    ```
    gh repo edit senn-app/website --visibility public --accept-visibility-change-consequences
@@ -234,7 +248,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
 
    Or on GitHub: **Settings** > **General** > **Danger Zone** > **Change visibility**.
 
-   Then two settings, right away. The free plan has them for public repositories only. With the first, the workflows in a pull request from outside run only after one of us has allowed it. With the second, nobody can delete `main` or overwrite its history. A normal push to `main` still works, and so does the weekly pull request, because its branch is `numbers`.
+   Then two settings, right away. The free plan has them for public repositories only. With the first, the workflows in a pull request from outside run only after one of us has allowed it. With the second, nobody can delete `main` or overwrite its history. A normal push to `main` still works, and so does the weekly pull request, because its branch is `numbers`. The push in step 4 waits until both settings are in place.
 
    ```
    gh api --method PUT repos/senn-app/website/actions/permissions/fork-pr-contributor-approval \
@@ -255,7 +269,21 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    Or on GitHub, both under **Settings**:
     - **Actions** > **General** > **Approval for running fork pull request workflows from contributors**: choose **Require approval for all external contributors**, then **Save**.
     - **Rulesets** > **New ruleset** > **New branch ruleset**. Name: `Keep main`. Change **Disabled** to **Active**. Under **Target branches**, add the default branch. Under the rules, turn on **Restrict deletions** and **Block force pushes**, and nothing else. Then create it.
-4. **The place for the secrets, and a setting.** The first two commands make the place and let only `main` use it. The third allows the pull requests with [the weekly copy of the numbers](#if-the-account-at-cloudflare-is-lost).
+4. **Push `main`, and wait until both runs are green.** Set `YES` to the commit number from the reader's yes, in the folder where `main` is checked out:
+
+   ```
+   (
+   set -e
+   test "$(git branch --show-current)" = main
+   test "$(git rev-parse HEAD)" = "$YES"
+   git push origin main
+   )
+   ```
+
+   Only that one commit gets pushed. If only the push fails, set `YES` again and repeat this block alone. Right after the push, `git ls-remote origin refs/heads/main` must show main at exactly the number from the yes. If it does not, stop: nothing goes on to the secrets and Cloudflare.
+
+   The push runs the checks on GitHub too. They upload nothing, because the switch for the upload is still off. Go on when both runs are green. Somebody reads both logs before the secrets go in. If Dependabot starts a run or opens a pull request by then, that is no reason to stop.
+5. **The place for the secrets, and a setting.** The first two commands make the place and let only `main` use it. The third allows the pull requests with [the weekly copy of the numbers](#if-the-account-at-cloudflare-is-lost).
 
    ```
    gh api --method PUT repos/senn-app/website/environments/cloudflare \
@@ -279,7 +307,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
     - **Actions** > **General** > **Workflow permissions**: turn on **Allow GitHub Actions to create and approve pull requests**, then **Save**.
 
    If the third command ends with a 409, or the switch is grey, the organisation does not allow it. Turn on the same switch in the settings of the organisation first, then repeat it.
-5. **The two secrets.** Only the owner does this, straight from Cloudflare into GitHub. They go into no chat, no file, no mail and no command.
+6. **The two secrets.** Only the owner does this, straight from Cloudflare into GitHub. They go into no chat, no file, no mail and no command.
 
    First look whether only `main` may use the environment. GitHub also makes an environment by itself when a workflow asks for it, and then every branch may use it:
 
@@ -288,7 +316,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    gh api repos/senn-app/website/environments/cloudflare/deployment-branch-policies --jq '.branch_policies[].name'
    ```
 
-   This must say `true` and `main`, and nothing else. On GitHub it is under **Settings** > **Environments** > `cloudflare` > **Deployment branches**: **Selected branches and tags**, and there only `main`. If it is not so, or if there is an error, paste no secret. Do step 4 first, and look again.
+   This must say `true` and `main`, and nothing else. On GitHub it is under **Settings** > **Environments** > `cloudflare` > **Deployment branches**: **Selected branches and tags**, and there only `main`. If it is not so, or if there is an error, paste no secret. Do step 5 first, and look again.
 
    Then the secrets:
     - The place, in one tab on GitHub: **Settings** > **Environments** > `cloudflare` > **Add environment secret**. Leave this tab open.
@@ -303,10 +331,10 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    ```
    gh secret list --env cloudflare --repo senn-app/website
    ```
-6. **The domain and the route.** Only the owner does this, in Cloudflare. From here until step 7 is done, the address says "Hello World", so do both in one go.
+7. **The domain and the route.** Only the owner does this, in Cloudflare. From here until step 8 is done, the address says "Hello World", so do both in one go.
     - The domain: **Workers & Pages** > `getsenn-dev` > **Domains** > **Add Domain**: `getsenn.dev`. On 28 December 2026 `getsenn.dev` itself had no DNS record, only `www`, so there is nothing to delete first.
     - The address of the hello: **Workers & Pages** > `getsenn-hello` > **Domains** > **Add Route**. Zone: `getsenn.dev`. Route: `getsenn.dev/hello*`, with the star, because without it the part after `?` does not match. If the form asks what happens over the daily limit, choose **Fail open**. Then save it.
-7. **Start.** The first command switches the upload on. Until then a push to `main` uploads nothing, and is not red. Then both workflows, in any order:
+8. **Start.** The first command switches the upload on. Until then a push to `main` uploads nothing, and is not red. Then both workflows, in any order:
 
    ```
    gh variable set UPLOAD --repo senn-app/website --body on
@@ -319,7 +347,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    Or on GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `UPLOAD`, value `on`. Then **Actions** > **Check and put online** > **Run workflow**, and **Test the hello and put it online** > **Run workflow**.
 
    When both are green, the site and the hello are online. The page shows the download, and https://getsenn.dev/hello names the version of the release. If it says `null`, it found no `versions.json` that it can use: see [The file of a release](#the-file-of-a-release). It asks again within an hour.
-8. **The tests.** Follow the steps on the page once, on a server. Then [the test with AI tools](#the-test-with-ai-tools), below.
+9. **The tests.** Follow the steps on the page once, on a server. Then [the test with AI tools](#the-test-with-ai-tools), below.
 
 ### When an upload fails halfway
 
@@ -329,13 +357,14 @@ The site and the hello are two Workers with a workflow each. When one fails, the
 
 | Red | What is online | What to do |
 |---|---|---|
-| **Build and check**, or **Test** | The version before | Nothing was uploaded. Correct it here, and push |
-| **Both secrets are there** | The version before | The log names the secret that is missing in the environment `cloudflare`. Add it as in step 5. Then start the workflow again as in step 7 |
-| **Upload** | The version before | Mostly the token or the account ID: a typo, the wrong scope, or a token that is over. Correct it as in step 5. Then start the workflow again as in step 7. Doing it twice breaks nothing |
-| **Compare the site with what was built**, or **Ask it once** | The new version, or the one before at some places | Right after step 6 the certificate of the domain can take a while. Wait some minutes and start the workflow again. If it stays red, the log names each address that differs. A switch in Cloudflare is a likely reason, see [the list](#switches) |
+| **Build and check**, or **Test** | The version before | Nothing was uploaded. Correct it here, and push as in step 4 |
+| **Both secrets are there** | The version before | The log names the secret that is missing in the environment `cloudflare`. Add it as in step 6. Then start the workflow again as in step 8 |
+| **Upload** | The version before | Mostly the token or the account ID: a typo, the wrong scope, or a token that is over. Correct it as in step 6. Then start the workflow again as in step 8. Doing it twice breaks nothing |
+| **Compare the site with what was built**, or **Ask it once** | The new version, or the one before at some places | Right after step 7 the certificate of the domain can take a while. Wait some minutes and start the workflow again. If it stays red, the log names each address that differs. A switch in Cloudflare is a likely reason, see [the list](#switches) |
 | Nothing, and **Put online** was skipped | The version before | The variable `UPLOAD` is not `on`, or the run was not on `main` |
+| **No run starts**, and the repository is private | The version before | A private repository's runs cost money, and they stop when the limit is used up. This is no reason to push again. Make it public as in step 3, then push as in step 4 |
 
-If the site cannot be put right on the day of step 6: **Workers & Pages** > `getsenn-dev` > **Domains**, and remove `getsenn.dev`. Then the address leads nowhere, as before, and nobody sees "Hello World". If a later upload is online and wrong, [go back to the version before](#go-back-to-the-version-before).
+If the site cannot be put right on the day of step 7: **Workers & Pages** > `getsenn-dev` > **Domains**, and remove `getsenn.dev`. Then the address leads nowhere, as before, and nobody sees "Hello World". If a later upload is online and wrong, [go back to the version before](#go-back-to-the-version-before).
 
 ### Done already
 
@@ -393,7 +422,7 @@ A refusal is mostly a 403 with "error 1010". **Security** > **Analytics** > **Ev
 
 ### Logs
 
-A new Worker keeps logs of its visits, called Workers Logs. Ours does not: `observability` in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) switches them off with every upload. The "Hello World" that every new Worker starts with still has them, until step 7. The same goes for `getsenn-hello`, with [its own setup](cloudflare/hello/wrangler.jsonc).
+A new Worker keeps logs of its visits, called Workers Logs. Ours does not: `observability` in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) switches them off with every upload. The "Hello World" that every new Worker starts with still has them, until step 8. The same goes for `getsenn-hello`, with [its own setup](cloudflare/hello/wrangler.jsonc).
 
 To see that they are off, after an upload: **Workers & Pages** > `getsenn-dev` > **Settings** > **Observability**. If somebody switches them on there, they stay on until the next upload.
 
