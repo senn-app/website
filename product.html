@@ -40,6 +40,9 @@
 <p><code>senn checkup</code> prints a note like the one above. Under "Yours to decide", the worst comes first. If two things are equally bad, it's the one that's easier to reach from outside. For the most important findings it also says what you could do.</p>
 <p>If the postgres port above is meant to be open, tell Senn, and it stops asking until something about it changes:</p>
 <pre class="command"><code>senn answer 93780e intended --why "only our own machines get through the firewall"</code></pre>
+<p>You can also look at the note in your browser. Type this on your own computer, with your account and your server in it:</p>
+<pre class="command"><code>ssh you@your-server '~/.local/bin/senn view --html' > senn.html</code></pre>
+<p>Then open the file. It also shows a map of what can reach what. Keep it to yourself, because it tells what's open on your server. If root runs Senn, you need <a href="/docs/page/">another line</a>. Here's <a href="/portal/?data=first-visit">an example with made-up data</a>.</p>
 </section>
 
 <section aria-labelledby="ai">
@@ -58,7 +61,6 @@
 <img src="/pictures/dimmer-wide.svg" width="{{dimmer-wide-width}}" height="{{dimmer-wide-height}}" alt="Sketch: updates, backups and cleanup each have a knob with four steps: looks, proposes and waits, does it and tells you, does it and tells you later. Today all three are at looks. Below them: more, once you trust it.">
 </picture>
 </figure>
-<p class="after">I'm also building a page that shows what Senn found as a map. Here's <a href="/portal/?data=first-visit">an example with made-up data</a>. Senn can't make this page for your own server yet.</p>
 </section>
 
 <section aria-labelledby="never">

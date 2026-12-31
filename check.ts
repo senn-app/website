@@ -234,12 +234,26 @@ if (!answers.length || answers.some(id => !shown.includes(`<code>${id}</code>`))
   wrong('index.html', `answers ${answers.join(', ') || 'nothing'}, and the example has no such finding`);
 }
 
+const signs: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
+const commandsIn = (html: string) => [...html.matchAll(/<pre class="command"><code>(.*?)<\/code><\/pre>/gs)].map(([, code = '']) => code.replace(/<[^>]*>/g, '').replace(/&\w+;/g, sign => signs[sign] ?? sign));
+
+// The command under "Use it" for the page in the browser is the one in docs/page.md of the program, character by character.
+const docsPage = readFileSync(join(program, 'docs/page.md'), 'utf8');
+const viewThere = docsPage.match(/^```\n(.*?)\n```$/ms)?.[1] ?? '';
+if (!viewThere.startsWith('ssh you@your-server ') || !viewThere.includes('senn view --html')) {
+  wrong('docs/page.md of the program', 'has no command for your own account to make the page in its first code block');
+}
+const use = commandsIn(front.slice(front.indexOf('id="use"'), front.indexOf('id="ai"')));
+if (use.length !== 2) {
+  wrong('index.html', `has ${use.length} blocks of commands under "Use it", and it must have 2: the answer command and the command for the page`);
+} else if (viewThere && use[1] !== viewThere) {
+  wrong('index.html', `block 2 of the commands under "Use it" is not the command in docs/page.md of the program:\n${use[1]}\nThere it says:\n${viewThere}`);
+}
+
 // With a release, the commands under "Install" are the ones of "Try it" in the program's README, character by character and in the same order.
 // The README has the one line, the checkups, the AI paste, the steps "By hand" and the GitHub check. The AI paste block stands under "Use it with your AI tool" on our page, with our address filled in.
 // And the page names the files that the program really releases, no other and none less.
 if (front.includes('/releases/latest/download')) {
-  const signs: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
-  const commandsIn = (html: string) => [...html.matchAll(/<pre class="command"><code>(.*?)<\/code><\/pre>/gs)].map(([, code = '']) => code.replace(/<[^>]*>/g, '').replace(/&\w+;/g, sign => signs[sign] ?? sign));
   const here = commandsIn(front.slice(front.indexOf('id="install"'), front.indexOf('id="use"')));
   const hereAi = commandsIn(front.slice(front.indexOf('id="ai"'), front.indexOf('id="next"')));
   const tryIt = readFileSync(join(program, 'README.md'), 'utf8').match(/^## Try it\n(.*?)^## /ms)?.[1] ?? '';
