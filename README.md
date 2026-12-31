@@ -140,7 +140,7 @@ After a change to the code in `sketches/`, run `npm run types` there. No workflo
 
 ## How it gets online
 
-A change on `main` starts the workflow [`online.yml`](.github/workflows/online.yml). It builds the site and runs `npm run check`. When the script changed, or when the upload switch is on, it runs the tests of the install script too. Only when both are good, it uploads the same files to Cloudflare. Then it compares every address with what was built.
+A change on `main` starts the workflow [`online.yml`](.github/workflows/online.yml). It builds the site and runs `npm run check`. When the script changed, or when the upload switch is on, it runs the tests of the install script too. Only when both are good and the upload switch is on, it uploads the same files to Cloudflare. Then it compares every address with what was built.
 
 Only `main` can put a file online, only after the check and the script tests are green, and only through the environment.
 
@@ -168,14 +168,24 @@ Only steps 6 and 7 need the owner's own hand. For steps 3, 4, 5 and 8 there are 
 
 The two Workers, www and the brake are done, see [how they are set up](#done-already), and so are [the switches](#switches). When something goes wrong on the way, see [When an upload fails halfway](#when-an-upload-fails-halfway).
 
-1. **The program and its first release.** senn-app/senn is public, and its first release is out, with [`versions.json`](#the-file-of-a-release). Somebody has loaded the real file with the steps under "By hand" in its README, on a server, and it ran. The one line there works only after step 8. Then run the script from the file, `sh install.sh`, on Ubuntu and Debian, x64 and 64-bit ARM, as root and with a normal account. The release was made while the repository was public, because GitHub attests nothing for a private one on the free plan, and the page tells people how to check that. This must list `senn-linux-x64`, `senn-linux-arm64`, `SHA256SUMS` and `versions.json`:
+1. **The program and its first release.** senn-app/senn is public, and its first release is out, with [`versions.json`](#the-file-of-a-release). Somebody has loaded the real file with the steps under "By hand" in its README, on a server, and it ran. The one line there works only after step 8. The script is not public at that moment, so copy it to the servers first, then run it from the file, `sh install.sh`, on Ubuntu and Debian, x64 and 64-bit ARM, as root and with a normal account. The release was made while the repository was public, because GitHub attests nothing for a private one on the free plan, and the page tells people how to check that. This must list `senn-linux-x64`, `senn-linux-arm64`, `SHA256SUMS` and `versions.json`:
 
    ```
    gh release view v0.1.0 --repo senn-app/senn --json assets --jq '.assets[].name'
    ```
 2. **The website, ready in one commit.** On `main`, with this work on it, `program` moves to the commit of the release, `release.json` gets its version, as three numbers without a `v`, and `portal/from.json` names the same commit, because everybody can find that one. That commit has to be [cleared for the public](#only-a-cleared-commit). The install script goes online with the page on the day of the release, after somebody has tried it from the file.
 
-   Before this, move `lucahost/next-docs` to the commit the reader said yes to without force: in the folder where it is checked out, `git merge --ff-only <the commit from the yes>`, then `git push origin lucahost/next-docs`. Run this block in the folder where `main` is checked out, with `YES` set to that commit's full number; `git worktree list` shows which one that is:
+   Set `YES` to the full number of the commit the reader said yes to. Push exactly that commit to `lucahost/next-docs` without force:
+
+   ```
+   (
+   set -e
+   test -n "$YES" || { echo 'Set YES to the full commit number from the yes first.'; exit 1; }
+   git push --no-follow-tags --recurse-submodules=no origin "${YES}:refs/heads/lucahost/next-docs"
+   )
+   ```
+
+   Git refuses the push when it would need force. Run the block below in the folder where `main` is checked out; `git worktree list` shows which one that is:
 
    ```
    (
@@ -389,7 +399,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    Or on GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `UPLOAD`, value `on`. Then **Actions** > **Check and put online** > **Run workflow**, and **Test the hello and put it online** > **Run workflow**.
 
    When both are green, the site and the hello are online. The page shows the download, and https://getsenn.dev/hello names the version of the release. If it says `null`, it found no `versions.json` that it can use: see [The file of a release](#the-file-of-a-release). It asks again within an hour.
-9. **The tests.** Follow the steps on the page once, on a server. That is the first real test of the one line: once as root, once with a normal account. Then [the test with AI tools](#the-test-with-ai-tools), below.
+9. **The tests.** Follow the steps on the page twice, once as root and once with a normal account. That is the first real test of the one line. Then [the test with AI tools](#the-test-with-ai-tools), below.
 
 ### When an upload fails halfway
 
@@ -400,7 +410,7 @@ The site and the hello are two Workers with a workflow each. When one fails, the
 | Red | What is online | What to do |
 |---|---|---|
 | **Build and check**, or **Test** | The version before | Nothing was uploaded. Correct it here, and push as in step 4 |
-| **Test the install script** | The version before | Nothing was uploaded. Correct the script here, and push as in step 4 |
+| **Test the install script** | The version before | Nothing was uploaded. These tests load systems from outside, so they can also be red because of the network. Then nothing has to be corrected; start the workflow again as in step 8. Otherwise correct the script here, and push as in step 4 |
 | **Both secrets are there** | The version before | The log names the secret that is missing in the environment `cloudflare`. Add it as in step 6. Then start the workflow again as in step 8 |
 | **Upload** | The version before | Mostly the token or the account ID: a typo, the wrong scope, or a token that is over. Correct it as in step 6. Then start the workflow again as in step 8. Doing it twice breaks nothing |
 | **Compare the site with what was built**, or **Ask it once** | The new version, or the one before at some places | Right after step 7 the certificate of the domain can take a while. Wait some minutes and start the workflow again. If it stays red, the log names each address that differs. A switch in Cloudflare is a likely reason, see [the list](#switches) |
