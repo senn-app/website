@@ -181,7 +181,7 @@ look_at_place() {
     [ -d "$folder" ] || stop "$folder is not a folder."
     [ -w "$folder" ] && [ -x "$folder" ] || stop "This account may not write to $folder."
   fi
-  if [ "$is_root" = 1 ] && [ "$folder" = /usr/local/bin ] && everybody_may_write "$folder"; then
+  if [ "$is_root" = 1 ] && [ "$folder" = /usr/local/bin ] && [ -d "$folder" ] && everybody_may_write "$folder"; then
     stop '/usr/local/bin can be changed by everybody. That is not safe for a program that root runs.' \
       'Only root, or a group such as staff, should be able to write there.'
   fi
@@ -197,9 +197,9 @@ look_at_place() {
 
 # True when $1 is a real folder, owned by root or this account, where no other account can move our files.
 safe_tmp() {
-  [ ! -L "$1" ] && [ -d "$1" ] || return 1
+  [ -d "$1" ] || return 1
   # shellcheck disable=SC2012
-  ls -ldn -- "$1" | {
+  ls -ldn -- "$1/." | {
     read -r mode _ owner _ || exit 1
     if [ "$owner" != 0 ] && [ "$owner" != "$(id -u)" ]; then exit 1; fi
     case $mode in
@@ -229,9 +229,16 @@ make_work() {
     work=$(make_temporary -d -- /tmp/senn.XXXXXX) || stop 'We could not make a temporary folder.'
   else
     place=${TMPDIR:-/tmp}
-    if [ -e "$place" ] || [ -L "$place" ]; then
-      safe_tmp "$place" || stop "We do not use $place as a temporary folder when another account can move our files in it." \
-        'Use a folder that only you can write to, or /tmp with the sticky bit.'
+    if [ -e "$place" ] && ! safe_tmp "$place"; then
+      owner=$(ls -ldn -- "$place/." 2>/dev/null | {
+        read -r mode _ owner _ && printf '%s' "$owner"
+      })
+      if [ "$owner" = "$(id -u)" ]; then
+        fix="Make it yours alone with: chmod 700 $place"
+      else
+        fix='Use a folder of your own: chmod 700 FOLDER. Or use /tmp with the sticky bit.'
+      fi
+      stop "We do not use $place as a temporary folder when another account can move our files in it." "$fix"
     fi
     work=$(make_temporary -d) || stop 'We could not make a temporary folder.'
   fi
