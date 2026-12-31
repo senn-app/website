@@ -103,7 +103,7 @@ This needs docker and openssl. The first time, it loads some systems and install
 
 `install-test/cases.ts` is the list of what is tried. `npm run test-install -- FILE` tries another script. That way you can put a mistake into a copy, and see whether the tests find it.
 
-The page links to it, and it goes online with the page on the day of the release, after Senn Tester has tried it from the file. Before then, these four things hold:
+The page links to it, and it goes online with the page on the day of the release, after somebody has tried it from the file. Before then, these four things hold:
 
 1. The first release is out, and the script has loaded it from GitHub.
 2. Somebody who did not write it has read all of it.
@@ -140,9 +140,9 @@ After a change to the code in `sketches/`, run `npm run types` there. No workflo
 
 ## How it gets online
 
-A change on `main` starts the workflow [`online.yml`](.github/workflows/online.yml). It builds the site and runs `npm run check`. Only when that is good, it uploads the same files to Cloudflare. Then it compares every address with what was built.
+A change on `main` starts the workflow [`online.yml`](.github/workflows/online.yml). It builds the site and runs `npm run check`. When the script changed, or when the upload switch is on, it runs the tests of the install script too. Only when both are good, it uploads the same files to Cloudflare. Then it compares every address with what was built.
 
-Only `main` can put a file online, only after the green check, and only through the environment.
+Only `main` can put a file online, only after the check and the script tests are green, and only through the environment.
 
 The site is a Cloudflare Worker with static assets: files only, no code of ours. [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc) is its setup. `dist/_headers` holds our headers, and it comes from [`headers.txt`](headers.txt). The build only adds the rule of [the example](#the-example-of-the-portal).
 
@@ -168,14 +168,14 @@ Only steps 6 and 7 need the owner's own hand. For steps 3, 4, 5 and 8 there are 
 
 The two Workers, www and the brake are done, see [how they are set up](#done-already), and so are [the switches](#switches). When something goes wrong on the way, see [When an upload fails halfway](#when-an-upload-fails-halfway).
 
-1. **The program and its first release.** senn-app/senn is public, and its first release is out, with [`versions.json`](#the-file-of-a-release). Somebody has loaded the real file with the steps from its README, on a server, and it ran. The release was made while the repository was public, because GitHub attests nothing for a private one on the free plan, and the page tells people how to check that. This must list `senn-linux-x64`, `senn-linux-arm64`, `SHA256SUMS` and `versions.json`:
+1. **The program and its first release.** senn-app/senn is public, and its first release is out, with [`versions.json`](#the-file-of-a-release). Somebody has loaded the real file with the steps under "By hand" in its README, on a server, and it ran. The one line there works only after step 8. Then run the script from the file, `sh install.sh`, on Ubuntu and Debian, x64 and 64-bit ARM, as root and with a normal account. The release was made while the repository was public, because GitHub attests nothing for a private one on the free plan, and the page tells people how to check that. This must list `senn-linux-x64`, `senn-linux-arm64`, `SHA256SUMS` and `versions.json`:
 
    ```
    gh release view v0.1.0 --repo senn-app/senn --json assets --jq '.assets[].name'
    ```
-2. **The website, ready in one commit.** On `main`, with this work on it, `program` moves to the commit of the release, `release.json` gets its version, as three numbers without a `v`, and `portal/from.json` names the same commit, because everybody can find that one. That commit has to be [cleared for the public](#only-a-cleared-commit). The install script goes online with the page on the day of the release, after Senn Tester has tried it from the file.
+2. **The website, ready in one commit.** On `main`, with this work on it, `program` moves to the commit of the release, `release.json` gets its version, as three numbers without a `v`, and `portal/from.json` names the same commit, because everybody can find that one. That commit has to be [cleared for the public](#only-a-cleared-commit). The install script goes online with the page on the day of the release, after somebody has tried it from the file.
 
-   Push `lucahost/next-docs` before this, so GitHub has the commit the reader said yes to. Run this block in the folder where `main` is checked out, with `YES` set to that commit's full number; `git worktree list` shows which one that is:
+   Before this, move `lucahost/next-docs` to the commit the reader said yes to without force: in the folder where it is checked out, `git merge --ff-only <the commit from the yes>`, then `git push origin lucahost/next-docs`. Run this block in the folder where `main` is checked out, with `YES` set to that commit's full number; `git worktree list` shows which one that is:
 
    ```
    (
@@ -389,7 +389,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    Or on GitHub: **Settings** > **Secrets and variables** > **Actions** > **Variables** > **New repository variable**, name `UPLOAD`, value `on`. Then **Actions** > **Check and put online** > **Run workflow**, and **Test the hello and put it online** > **Run workflow**.
 
    When both are green, the site and the hello are online. The page shows the download, and https://getsenn.dev/hello names the version of the release. If it says `null`, it found no `versions.json` that it can use: see [The file of a release](#the-file-of-a-release). It asks again within an hour.
-9. **The tests.** Follow the steps on the page once, on a server. Then [the test with AI tools](#the-test-with-ai-tools), below.
+9. **The tests.** Follow the steps on the page once, on a server. That is the first real test of the one line: once as root, once with a normal account. Then [the test with AI tools](#the-test-with-ai-tools), below.
 
 ### When an upload fails halfway
 
@@ -400,6 +400,7 @@ The site and the hello are two Workers with a workflow each. When one fails, the
 | Red | What is online | What to do |
 |---|---|---|
 | **Build and check**, or **Test** | The version before | Nothing was uploaded. Correct it here, and push as in step 4 |
+| **Test the install script** | The version before | Nothing was uploaded. Correct the script here, and push as in step 4 |
 | **Both secrets are there** | The version before | The log names the secret that is missing in the environment `cloudflare`. Add it as in step 6. Then start the workflow again as in step 8 |
 | **Upload** | The version before | Mostly the token or the account ID: a typo, the wrong scope, or a token that is over. Correct it as in step 6. Then start the workflow again as in step 8. Doing it twice breaks nothing |
 | **Compare the site with what was built**, or **Ask it once** | The new version, or the one before at some places | Right after step 7 the certificate of the domain can take a while. Wait some minutes and start the workflow again. If it stays red, the log names each address that differs. A switch in Cloudflare is a likely reason, see [the list](#switches) |
