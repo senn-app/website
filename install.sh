@@ -345,7 +345,12 @@ report() {
   elif [ -n "$found" ]; then
     why="Another senn comes first in your PATH: $found"
   else
-    why="$folder is not in your PATH yet."
+    if [ "$is_root" = 1 ]; then
+      why="Write the whole path each time, because $folder is not in your PATH."
+    else
+      why='From the next time you sign in, senn checkup is enough.
+If it is not found, keep writing it as above.'
+    fi
   fi
   update="curl -fsSL https://getsenn.dev/install.sh | ${sudo_prefix}sh"
   if [ -n "$sudo_prefix" ]; then

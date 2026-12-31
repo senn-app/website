@@ -154,7 +154,7 @@ grep "  $FILE\\$" SHA256SUMS | sha256sum --check &&
   install -D -m 755 "$FILE" "$TO"`)}
 <p>It must say "OK". If it doesn't, nothing was installed, and you can start again from the first line.</p>
 <p>If it says <code>cannot execute binary file: Exec format error</code>, your server needs the other file. Change the first line and start again.</p>
-<p>To update by hand, do the same steps again with the same account. What Senn knows about your server stays.</p>
+<p>To update by hand, do the same steps again with the same account. What Senn knows about your server stays. Each time, the steps leave a folder with the loaded file in <code>/tmp</code>.</p>
 </details>
 <details>
 <summary>Check that GitHub built it (optional)</summary>
