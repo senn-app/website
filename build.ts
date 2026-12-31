@@ -131,7 +131,7 @@ bin/senn checkup`)}`;
   // The commands are the ones of the program's README, word for word. The check compares them.
   return `<p>First pick the account that will run it: root, or your own. Root sees more. Stay with that one, because each account keeps its own records. For root, sign in as root now, or type <code>sudo -i</code>.</p>
 ${command(`curl -fsSL ${settings.site}/install.sh | sh`)}
-<p>It loads the file for your server from our release on GitHub, compares it with the checksum there, and puts it in <code>/usr/local/bin/senn</code> for root, or in <code>~/.local/bin/senn</code> for your own account. It never calls <code>sudo</code>, and it doesn't start Senn. You can <a href="/install.sh">read it first</a>, or do it by hand, further down.</p>
+<p>It downloads the file for your server from our release on GitHub, compares it with the checksum there, and puts it in <code>/usr/local/bin/senn</code> for root, or in <code>~/.local/bin/senn</code> for your own account. It never calls <code>sudo</code>, and it doesn't start Senn. You can <a href="/install.sh">read it first</a>, or do it by hand, further down.</p>
 <p>If it says that <code>curl</code> isn't found, install that first: <code>sudo apt update &amp;&amp; sudo apt install curl</code>. As root, leave out <code>sudo</code>.</p>
 <p>At the end it says what to type next. With your own account that is:</p>
 ${command('~/.local/bin/senn checkup')}
@@ -139,7 +139,7 @@ ${command('~/.local/bin/senn checkup')}
 <p>As root:</p>
 ${command('senn checkup')}
 <p>To update, run the same line again with the same account. What Senn knows about your server stays.</p>
-<p>To remove Senn, delete <code>~/.local/bin/senn</code>, or <code>/usr/local/bin/senn</code> if you installed it as root. Your answers and Senn's records are in <code>~/.local/state/senn</code>. If you also ran it with <code>sudo</code>, root has records of its own in <code>/root/.local/state/senn</code>. If you made <a href="/docs/weekly/#once-a-week">a timer or a cron line</a> or <a href="/docs/kubeconfig/#take-it-away-again">a kubeconfig</a> for it, or put <a href="/docs/known-holes/#take-it-away-again">the scanner</a> there, take that away as well. The program's README names the rest under <a href="${settings.repository}/blob/${settings.branch}/README.md#update-or-remove-it">Update or remove it</a>.</p>
+<p>To remove Senn, delete <code>~/.local/bin/senn</code>, or <code>/usr/local/bin/senn</code> if you installed it as root. Your answers and Senn's records are in <code>~/.local/state/senn</code>. If you made more for it, such as a timer, the program's README says how to take that out, under <a href="${settings.repository}/blob/${settings.branch}/README.md#update-or-remove-it">Update or remove it</a>.</p>
 <details>
 <summary>Do it by hand</summary>
 <p>Pick the account as above, and run <code>uname -m</code>. If it says <code>x86_64</code>, take these lines as they are. If it says <code>aarch64</code>, change the first line to <code>FILE=senn-linux-arm64</code>. There's no file for other processors yet. As root, this puts Senn in <code>/usr/local/bin/senn</code>, and with your own account in <code>~/.local/bin/senn</code>.</p>
@@ -152,13 +152,13 @@ curl -fsSLO "$FROM/$FILE"
 curl -fsSLO "$FROM/SHA256SUMS"
 grep "  $FILE\\$" SHA256SUMS | sha256sum --check &&
   install -D -m 755 "$FILE" "$TO"`)}
-<p>It must say "OK". If it doesn't, nothing was installed, and you can start again from the first line.</p>
+<p>It must say "OK". If it doesn't, nothing was installed. Start again from the first line.</p>
 <p>If it says <code>cannot execute binary file: Exec format error</code>, your server needs the other file. Change the first line and start again.</p>
-<p>To update by hand, do the same steps again with the same account. What Senn knows about your server stays. Each time, the steps leave a folder with the loaded file in <code>/tmp</code>.</p>
+<p>To update by hand, do the same steps again with the same account. They leave the downloaded file in a folder in <code>/tmp</code>.</p>
 </details>
 <details>
 <summary>Check that GitHub built it (optional)</summary>
-<p>The checksum doesn't show who built the file. If you want to know that too, load the same file on your own computer as well. There you need GitHub's tool <code>gh</code>, signed in:</p>
+<p>The checksum doesn't show who built the file. If you want to know that too, download the same file on your own computer as well. There you need GitHub's tool <code>gh</code>, signed in:</p>
 ${command(`gh attestation verify senn-linux-x64 --repo ${new URL(settings.repository).pathname.slice(1)}`)}
 <p>Then compare <code>sha256sum senn-linux-x64</code> there with <code>sha256sum ~/.local/bin/senn</code> on the server, or as root with <code>sha256sum /usr/local/bin/senn</code>. Both must print the same sum. On ARM, the file is <code>senn-linux-arm64</code>.</p>
 </details>`;
@@ -175,7 +175,7 @@ function note() {
 }
 
 /** What the page says about the systems and under "What it never does", and the sentences it stands for, with the file of the program they are in. */
-const releaseSystems = "It's a single file for Linux, for x64 and 64-bit ARM. It runs on Ubuntu from 20.04 on and on Debian from 11 on. It may run on other systems too, but there it probably can't tell which updates are waiting. It doesn't run on Alpine.";
+const releaseSystems = "It's a single file for Linux, for x64 and 64-bit ARM. It runs on Ubuntu 20.04 or newer and Debian 11 or newer. It may run on other systems too, but there it probably can't tell which updates are waiting. It doesn't run on Alpine.";
 const promises: Record<string, [file: string, sentence: string][]> = {
   [releaseSystems]: [
     ['docs/dependencies.md', 'Linux with glibc 2.29 or newer, on x64 or 64-bit ARM. That is Ubuntu from 20.04 on and Debian from 11 on.'],
@@ -183,26 +183,27 @@ const promises: Record<string, [file: string, sentence: string][]> = {
     ['README.md', 'Waiting updates are read on Ubuntu and Debian.'],
   ],
   'This is true for the current version:': [['docs/what-it-never-does.md', 'This is Senn as it is today: it only looks.']],
-  "Senn itself writes only its own files, and it doesn't restart, delete or pull anything. Some programs that it starts or asks write to files of their own, as they do whenever somebody uses them.": [
+  "Senn itself writes only its own files, and it doesn't restart, delete or pull anything. Some programs that it starts or asks write files of their own.": [
     ['docs/what-it-never-does.md', "Senn itself writes only its own files, and it restarts, deletes and pulls nothing. Some programs that it starts or asks write to files of their own, as they do whenever somebody uses them."],
   ],
   "It doesn't open files that look like secrets. The only exception is an access file for Kubernetes (kubeconfig), if you name one with --kubeconfig or in KUBECONFIG.": [
     ['docs/what-it-never-does.md', 'It does not open files that look like secrets, except for the kubeconfig that you name, with `--kubeconfig` or in `KUBECONFIG`.'],
   ],
   "It doesn't start by itself, and it installs nothing that does.": [['docs/what-it-never-does.md', 'It does not start itself. Nothing that repeats is installed, by `weekly` neither.']],
-  'When you run it, it asks getsenn.dev at most once a week whether a newer Senn is out. It sends its version and a number from 1 to 4. The first note tells you before that happens, and senn plugin off hello turns it off. It sends nothing else to anybody outside, unless you turn something on.': [
+  "When you run it, it asks getsenn.dev at most once a week whether a newer Senn is out. It sends its version and a number from 1 to 4 that says roughly how long you've had it. The first note tells you before that happens, and senn plugin off hello turns it off. It sends nothing else to anybody outside, unless you turn something on.": [
     ['docs/what-it-never-does.md', 'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.'],
     ['docs/plugins.md', '**Only during a visit,** and at most once a week.'],
     ['PRIVACY.md', 'The first note tells you about it, and nothing is sent before the week after.'],
     ['PRIVACY.md', '`senn plugin off hello`. It stays off with a newer Senn too.'],
+    ['PRIVACY.md', '`age` is a number from 1 to 4 for how long it has been since Senn first told you about this here: up to 4 weeks, up to 12, up to 52, or longer.'],
   ],
-  'You can also look at the note in your browser. Type this on your own computer, with your account and your server in it:': [
-    ['docs/page.md', '`senn view --html` prints the last visit as a page for your browser: the questions that wait for you, the numbers, everything we found, and the map of what can reach what.'],
+  'You can also look at the last visit in your browser. Type this on your own computer, with your account and your server in it:': [
+    ['docs/page.md', '`senn view --html` prints the last visit as a page for the browser on your computer: the questions that wait for you, the numbers, everything we found, and the map of what can reach what.'],
     ['docs/page.md', 'Type this on your own computer, with your account and your server in it.'],
   ],
   "Then open the file. It also shows a map of what can reach what. Keep it to yourself, because it tells what's open on your server. If root runs Senn, you need another line. Here's an example with made-up data.": [
     ['docs/page.md', 'It is one file. It opens with a double click, needs no network and sends nothing.'],
-    ['docs/page.md', '`senn view --html` prints the last visit as a page for your browser: the questions that wait for you, the numbers, everything we found, and the map of what can reach what.'],
+    ['docs/page.md', '`senn view --html` prints the last visit as a page for the browser on your computer: the questions that wait for you, the numbers, everything we found, and the map of what can reach what.'],
     ['docs/page.md', '**The file tells what is open on your server.**'],
     ['docs/page.md', 'So do not put it on a web server or into a chat, and delete it when you are done.'],
     ['docs/page.md', 'If root runs it, and you can sign in as root:'],

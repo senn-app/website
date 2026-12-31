@@ -4,7 +4,7 @@
 #   curl -fsSL https://getsenn.dev/install.sh | sh
 #
 # What it does:
-# - It loads the newest Senn from its releases on GitHub, over https only.
+# - It downloads the newest Senn from its releases on GitHub, over https only.
 # - It compares the file with the checksum in the same release, and stops when they differ.
 # - As root it installs to /usr/local/bin/senn, with any other account to ~/.local/bin/senn.
 #   Running the line above again updates it. It replaces that one file, unless it is a link; then it stops.
@@ -12,7 +12,7 @@
 # What it doesn't do:
 # - It doesn't start Senn, and it makes no timer and no service.
 # - It never calls sudo, and it doesn't change your PATH or your .profile.
-# - It keeps nothing else. What it loads goes to a temporary folder, and it deletes that at the end.
+# - It keeps nothing else. What it downloads goes to a temporary folder, and it deletes that at the end.
 #
 # The checksum finds a broken download. It comes from the same place as the file, so it does not find
 # somebody who took over the release. GitHub's tool gh, signed in, can tell you more: that the file was
@@ -115,7 +115,7 @@ look_at_system() {
   esac
   if [ "$major" -lt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -lt "$oldest_minor" ]; }; then
     stop "Senn needs glibc 2.$oldest_minor or newer. This system has $version." \
-      'Ubuntu has it from 20.04 on, and Debian from 11 on.'
+      'Ubuntu has it since 20.04, and Debian since 11.'
   fi
 
   # A 32-bit system can run on a 64-bit processor. There Senn would not start.
@@ -234,7 +234,7 @@ load() {
   # The two speeds: a server that says nothing for 30 seconds is given up.
   curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
     --connect-timeout 30 --speed-limit 1 --speed-time 30 \
-    --output "$work/$1" -- "$from/$1" || stop "We could not load $from/$1"
+    --output "$work/$1" -- "$from/$1" || stop "We could not download $from/$1"
   [ -s "$work/$1" ] || stop "This file came empty: $from/$1"
 }
 
@@ -251,7 +251,7 @@ read_list() {
     esac
   done <"$work/SHA256SUMS"
   if [ "$lines" -eq 0 ]; then
-    stop "SHA256SUMS has no line for $file. Maybe something else than GitHub answered."
+    stop "SHA256SUMS has no line for $file. Maybe something other than GitHub answered."
   fi
   [ "$lines" -eq 1 ] || stop "SHA256SUMS of this release has $lines lines for $file, and it must have one."
   case $wanted in
@@ -361,7 +361,7 @@ If it is not found, keep writing it as above.'
     records='Delete the folder with its records too, usually ~/.local/state/senn.'
   fi
   say '' "Senn is installed: $target" \
-    'The file fits the checksum of the release.'
+    'The file matches the checksum of the release.'
   if [ "$is_root" = 0 ] && [ -f /usr/local/bin/senn ]; then
     say 'Root has a Senn too, at /usr/local/bin/senn.' \
       'Each account has its own answers and records.'
@@ -391,12 +391,12 @@ main() {
   choose_release
   make_work
 
-  say "Loading $file, $release, from $from"
+  say "Downloading $file, $release, from $from"
   load SHA256SUMS
   read_list
   load "$file"
   is_wanted "$work/$file" || stop \
-    "$file does not fit its checksum in SHA256SUMS. The download may be broken." \
+    "$file does not match its checksum in SHA256SUMS. The download may be broken." \
     'Try again. If it happens again, please tell us: security@getsenn.dev'
   put_in_place
   report
