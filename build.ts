@@ -135,14 +135,14 @@ ${command(`curl -fsSL ${settings.site}/install.sh | sh`)}
 <p>If it says that <code>curl</code> isn't found, install that first: <code>sudo apt update &amp;&amp; sudo apt install curl</code>. As root, leave out <code>sudo</code>.</p>
 <p>At the end it says what to type next. With your own account that is:</p>
 ${command('~/.local/bin/senn checkup')}
-<p>From your next sign-in on, <code>senn checkup</code> is usually enough.</p>
+<p>From the next time you sign in, <code>senn checkup</code> is enough. If it is not found, keep writing <code>~/.local/bin/senn</code>.</p>
 <p>As root:</p>
 ${command('senn checkup')}
 <p>To update, run the same line again with the same account. What Senn knows about your server stays.</p>
 <p>To remove Senn, delete <code>~/.local/bin/senn</code>, or <code>/usr/local/bin/senn</code> if you installed it as root. Your answers and Senn's records are in <code>~/.local/state/senn</code>. If you also ran it with <code>sudo</code>, root has records of its own in <code>/root/.local/state/senn</code>. If you made <a href="/docs/weekly/#once-a-week">a timer or a cron line</a> or <a href="/docs/kubeconfig/#take-it-away-again">a kubeconfig</a> for it, or put <a href="/docs/known-holes/#take-it-away-again">the scanner</a> there, take that away as well. The program's README names the rest under <a href="${settings.repository}/blob/${settings.branch}/README.md#update-or-remove-it">Update or remove it</a>.</p>
 <details>
 <summary>Do it by hand</summary>
-<p>Then run <code>uname -m</code>. If it says <code>x86_64</code>, take these lines as they are. If it says <code>aarch64</code>, change the first line to <code>FILE=senn-linux-arm64</code>. There's no file for other processors yet. As root, this puts Senn in <code>/usr/local/bin/senn</code>, and with your own account in <code>~/.local/bin/senn</code>.</p>
+<p>Pick the account as above, and run <code>uname -m</code>. If it says <code>x86_64</code>, take these lines as they are. If it says <code>aarch64</code>, change the first line to <code>FILE=senn-linux-arm64</code>. There's no file for other processors yet. As root, this puts Senn in <code>/usr/local/bin/senn</code>, and with your own account in <code>~/.local/bin/senn</code>.</p>
 ${command(`FILE=senn-linux-x64
 FROM=${settings.repository}/releases/latest/download
 TO=~/.local/bin/senn
