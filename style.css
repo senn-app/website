@@ -125,6 +125,7 @@ pre code { font-size: inherit; }
 .pages a { display: block; padding-block: 0.4rem; text-decoration: none; }
 .pages a:hover { text-decoration: underline 1px; }
 .pages [aria-current] { font-weight: 700; }
+.pages .group { margin: 1.25rem 0 0.25rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--grey); font-size: 0.9375rem; font-weight: 700; }
 .pages summary { min-height: 2.75rem; padding-block: 0.6rem; cursor: pointer; }
 .article h1 { margin: 0 0 1.5rem; font-size: clamp(1.875rem, 1.4rem + 2vw, 2.5rem); }
 .article h2 { margin: 2.75rem 0 0.75rem; font-size: 1.5rem; }
@@ -139,6 +140,8 @@ pre code { font-size: inherit; }
 @media (min-width: 40.01rem) { .article table:has(th:nth-child(3)) td:nth-child(2) code:not(:only-child) { overflow-wrap: anywhere; } }
 .article p a { overflow-wrap: break-word; }
 .article pre { overflow-x: auto; font-size: 0.9375rem; }
+.article pre.command { overflow-x: visible; white-space: pre; }
+.article pre.command code { display: block; overflow-x: auto; }
 .scroll { margin-bottom: 1.5rem; overflow-x: auto; }
 /* A sketch moves sideways on a phone, like a table. Any smaller, nobody could read the letters in it. */
 .article p:has(> .scroll) { max-width: none; }
@@ -194,6 +197,8 @@ td:first-child { min-width: 9rem; }
     /* flow-root: the box grows with the button when the last line leaves no room beside it. */
     .command { display: flow-root; padding: 0.5rem 1rem 1rem; }
     .command button { position: static; display: block; float: right; margin: 0 -0.5rem 0 0.5rem; }
+    .article pre.command { padding: 1rem 1rem 0.5rem; }
+    .article pre.command button { margin-top: 0.25rem; }
 }
 
 @media print { .top nav, .pages, .command button { display: none; } }

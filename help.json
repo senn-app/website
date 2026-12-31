@@ -1,0 +1,6 @@
+[
+  { "file": "help/docker-ufw.md", "url": "/help/docker-ufw/", "title": "ufw says closed, but the Docker port is open", "description": "Why ufw doesn't stop a port that Docker publishes, how to check yours, and how to close it." },
+  { "file": "help/coolify-dokploy.md", "url": "/help/coolify-dokploy/", "title": "Anyone can open the dashboard of my Coolify or Dokploy", "description": "After the one-line install, anybody on the internet can open the dashboard of Coolify or Dokploy. How to close it, and how to check that it is closed." },
+  { "file": "help/postgres.md", "url": "/help/postgres/", "title": "Is my Postgres reachable from the internet?", "description": "How to see whether strangers can reach your Postgres, installed with apt or in Docker, and how to close it." },
+  { "file": "help/bsi-post.md", "url": "/help/post-vom-bsi/", "lang": "de", "title": "Post vom BSI über meinen Server", "description": "Was die Mail von CERT-Bund oder vom BSI bedeutet, wie du den Dienst findest und wie du ihn zumachst." }
+]

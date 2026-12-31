@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { HtmlValidate } from 'html-validate';
 import { appWords } from './app-words.ts';
 import { headersFor } from './headers.ts';
+import help from './help.json' with { type: 'json' };
 import { portalRule } from './portal.ts';
 import portalFrom from './portal/from.json' with { type: 'json' };
 import settings from './settings.json' with { type: 'json' };
@@ -89,6 +90,23 @@ for (const file of files.filter(f => f.endsWith('.md'))) {
 for (const file of files.filter(f => /\.(css|js|svg)$/.test(f))) {
   if (/https?:\/\/(?!www\.w3\.org\/)/.test(readFileSync(join(root, file), 'utf8'))) {
     wrong(file, 'names another host');
+  }
+}
+
+// Every file in help/ must be listed in help.json, and every entry there must have its file and built page.
+const helpFiles = readdirSync(join(here, 'help'), { recursive: true, encoding: 'utf8' })
+  .filter(f => statSync(join(here, 'help', f)).isFile())
+  .map(f => `help/${f.replaceAll('\\', '/')}`);
+const listedHelp = help.map(p => p.file);
+for (const file of helpFiles.filter(f => !listedHelp.includes(f))) {
+  wrong(file, 'is in help/ but not in help.json');
+}
+for (const entry of help) {
+  if (!helpFiles.includes(entry.file)) {
+    wrong('help.json', `${entry.file} is not there`);
+  }
+  if (!files.includes(at(entry.url))) {
+    wrong('help.json', `${entry.url} was not built`);
   }
 }
 
@@ -181,6 +199,11 @@ if (!pages.get('index.html')?.includes('<p class="made-up">')) {
   }
   if (sitemap.includes('/app/thanks') || sitemap.includes('/app/again')) {
     wrong('sitemap.xml', 'names a page of the app that is noindex');
+  }
+  for (const entry of help) {
+    if (!sitemap.includes(`<loc>${settings.site}${entry.url}</loc>`)) {
+      wrong('sitemap.xml', `does not name ${entry.url}`);
+    }
   }
 }
 

@@ -26,6 +26,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 The docs come from `docs/`, `AGENTS.md` and `PRIVACY.md` in the `program` submodule, which points to a commit of [senn-app/senn](https://github.com/senn-app/senn). They are never copied into this repository. Changes to a docs page belong in [senn-app/senn](https://github.com/senn-app/senn), not here. [`pages.json`](pages.json) sets the order, address, title and description of each docs page.
 
+## Help pages
+
+Help pages are Markdown files in `help/` starting with a `#` heading, listed in `help.json` with `file`, `url`, `title`, `description` and `lang` when not English. They appear under "Help" on `/docs/` and in the side list, with the language name beside them. Site links start with `/`. Run `npm run build` and `npm run check` after editing.
+
 ## Change the front page
 
 The text of the front page is in [`product.html`](product.html). The example note on that page is in [`example-note.md`](example-note.md), and `npm run check` compares each line of it with the program. The commands under "Install" come from [`build.ts`](build.ts) and must match `README.md` in `senn-app/senn`. To send a change, run the build and check commands above and open a pull request.

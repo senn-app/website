@@ -1,12 +1,13 @@
 // Builds the site into dist/. `node build.ts --made-up` builds the preview of a release instead, into made-up-preview/.
 // The two never mix: which values go where is fixed here, and there is no option for the folder.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked, type Tokens } from 'marked';
 import { appWords } from './app-words.ts';
+import help from './help.json' with { type: 'json' };
 import pages from './pages.json' with { type: 'json' };
 import { portalRule } from './portal.ts';
 import realRelease from './release.json' with { type: 'json' };
@@ -358,7 +359,16 @@ function plain(file: string) {
   });
 }
 
-function markdown(file: string) {
+function helpLink(from: string, href: string) {
+  if (/^(https?:|mailto:|#|\/)/.test(href)) {
+    return href;
+  }
+  throw new Error(`${from} links to ${href}, which is not a web address or a path on this site`);
+}
+
+function markdown(file: string, options: { help?: boolean } = {}) {
+  const fromHelp = options.help ?? false;
+  const base = fromHelp ? here : program;
   const used = new Map<string, number>();
   const marked = new Marked({
     renderer: {
@@ -369,9 +379,12 @@ function markdown(file: string) {
         return `<h${depth} id="${name}${count ? `-${count}` : ''}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
       },
       link({ href, tokens }) {
-        return `<a href="${escape(link(file, href))}">${this.parser.parseInline(tokens)}</a>`;
+        return `<a href="${escape(fromHelp ? helpLink(file, href) : link(file, href))}">${this.parser.parseInline(tokens)}</a>`;
       },
       image({ href, text }) {
+        if (fromHelp) {
+          throw new Error(`${file} shows ${href}, and help pages have no pictures`);
+        }
         const { address, width, height } = picture(file, href);
         return `<span class="scroll" tabindex="0"><img src="${address}" width="${width}" height="${height}" alt="${escape(text)}"></span>`;
       },
@@ -379,7 +392,9 @@ function markdown(file: string) {
         return `<code>${whole(escape(text))}</code>`;
       },
       code({ text }) {
-        return `<pre tabindex="0"><code>${escape(text)}</code></pre>\n`;
+        return fromHelp
+          ? `<pre class="command"><code tabindex="0">${escape(text)}</code></pre>\n`
+          : `<pre tabindex="0"><code>${escape(text)}</code></pre>\n`;
       },
       table(token) {
         const row = (cells: Tokens.TableCell[], tag: 'th' | 'td') => `<tr>${cells.map(c => `<${tag}${tag === 'th' ? ' scope="col"' : ''}>${this.parser.parseInline(c.tokens)}</${tag}>`).join('')}</tr>`;
@@ -391,10 +406,40 @@ function markdown(file: string) {
       },
     },
   });
-  return marked.parse(readFileSync(join(program, file), 'utf8'), { async: false }).trim();
+  return marked.parse(readFileSync(join(base, file), 'utf8'), { async: false }).trim();
 }
 
-const heading = (file: string) => pick(readFileSync(join(program, file), 'utf8'), /^# (.+)$/m, file);
+const heading = (file: string, base = program) => pick(readFileSync(join(base, file), 'utf8'), /^# (.+)$/m, file);
+const languageName = new Intl.DisplayNames(['en'], { type: 'language' });
+
+function helpLabel(page: typeof help[number]) {
+  const text = escape(heading(page.file, here));
+  if (!page.lang || page.lang === 'en') {
+    return text;
+  }
+  const name = languageName.of(page.lang);
+  if (!name) {
+    throw new Error(`${page.file} has an unknown language "${page.lang}"`);
+  }
+  return `<span lang="${escape(page.lang)}">${text}</span> (${escape(name)})`;
+}
+
+function sidebar(currentUrl: string) {
+  const docsList = pages.map(p => `<li><a href="${p.url}"${p.url === currentUrl ? ' aria-current="page"' : ''}>${escape(heading(p.file))}</a></li>`).join('\n');
+  const helpList = help.map(p => `<li><a href="${p.url}"${p.url === currentUrl ? ' aria-current="page"' : ''}>${helpLabel(p)}</a></li>`).join('\n');
+  return `<nav class="pages" aria-label="Docs">
+<details>
+<summary>All pages</summary>
+<ul>
+${docsList}
+</ul>
+<p class="group">Help</p>
+<ul>
+${helpList}
+</ul>
+</details>
+</nav>`;
+}
 
 const git = (...args: string[]) => execFileSync('git', ['-C', program, ...args], { encoding: 'utf8' }).trim();
 
@@ -428,15 +473,7 @@ function docs() {
   const built = `<p class="built">Built from commit <a href="${settings.repository}/commit/${commit}">${commit.slice(0, 7)}</a>${changed ? ', with changes that are not committed' : ''}.</p>`;
 
   for (const page of pages) {
-    const list = pages.map(p => `<li><a href="${p.url}"${p === page ? ' aria-current="page"' : ''}>${escape(heading(p.file))}</a></li>`).join('\n');
-    const body = `<nav class="pages" aria-label="Docs">
-<details>
-<summary>All pages</summary>
-<ul>
-${list}
-</ul>
-</details>
-</nav>
+    const body = `${sidebar(page.url)}
 <article class="article">
 ${markdown(page.file)}
 ${built}
@@ -447,17 +484,43 @@ ${built}
   }
 }
 
+/** Help pages that belong to this website, not to the program. */
+function helpPages() {
+  const found = readdirSync(join(here, 'help'), { recursive: true, encoding: 'utf8' })
+    .filter(f => statSync(join(here, 'help', f)).isFile())
+    .map(f => `help/${f.replaceAll('\\', '/')}`);
+  const known = help.map(p => p.file);
+  const lost = [...found.filter(f => !known.includes(f)), ...known.filter(f => !found.includes(f))];
+  if (lost.length) {
+    throw new Error(`help.json and help/ do not agree about: ${lost.join(', ')}`);
+  }
+
+  for (const page of help) {
+    const lang = page.lang ? ` lang="${escape(page.lang)}"` : '';
+    const body = `${sidebar(page.url)}
+<article class="article"${lang}>
+${markdown(page.file, { help: true })}
+</article>`;
+    write(`${page.url}index.html`, frame({ ...page, title: `${page.title ?? heading(page.file, here)} | Senn`, className: 'docs', body }));
+  }
+}
+
 /** The first page of the docs: every page with the short name it has in the list at the side, and its description. Those for a start come first. */
 function docsIndex() {
   const list = (some: typeof pages) => `<ul>
 ${some.map(p => `<li><a href="${p.url}">${escape(heading(p.file))}</a><p>${escape(p.description)}</p></li>`).join('\n')}
+</ul>`;
+  const helpList = `<ul>
+${help.map(p => `<li><a href="${p.url}">${helpLabel(p)}</a><p${p.lang ? ` lang="${escape(p.lang)}"` : ''}>${escape(p.description)}</p></li>`).join('\n')}
 </ul>`;
   write('docs/index.html', frame({
     url: '/docs/', title: 'Docs | Senn', description: 'All pages of the docs of Senn, and what is in each.', className: 'index',
     body: `<h1>Docs</h1>
 ${list(pages.filter(p => !p.more))}
 <h2>More</h2>
-${list(pages.filter(p => p.more))}`,
+${list(pages.filter(p => p.more))}
+<h2>Help</h2>
+${helpList}`,
   }));
 }
 
@@ -467,6 +530,7 @@ rmSync(out, { recursive: true, force: true });
 write('index.html', productPage());
 appPages();
 docs();
+helpPages();
 docsIndex();
 write('404.html', frame({ url: '', title: 'Not found | Senn', description: 'There is no page at this address.', className: 'product', body: '<h1>There is no page here.</h1>\n<p><a href="/docs/">All docs</a></p>' }));
 // install.sh goes online as it stands here, byte for byte.
@@ -494,6 +558,6 @@ if (madeUp) {
 } else {
   write('_headers', read('headers.txt').replace('{{portal-rule}}', () => rule));
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${settings.site}/sitemap.xml\n`);
-  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/app/', '/docs/', ...pages.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/app/', '/docs/', ...pages.map(p => p.url), ...help.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 console.log(`Built ${out}`);
