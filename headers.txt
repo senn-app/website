@@ -5,6 +5,18 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), geolocation=(), microphone=()
 
+/app/
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  ! Referrer-Policy
+  Referrer-Policy: same-origin
+
+/app/thanks/
+  X-Robots-Tag: noindex
+
+/app/again/
+  X-Robots-Tag: noindex
+
 /portal/
   ! Content-Security-Policy
   Content-Security-Policy: {{portal-rule}}; frame-ancestors 'none'

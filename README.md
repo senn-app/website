@@ -44,6 +44,28 @@ After a change to `logo/logo.svg` or to the heading of the page, run `npm run sh
 
 [`portal/index.html`](portal/index.html) is built from `portal/` in `senn-app/senn` and goes online as <https://getsenn.dev/portal/>, byte for byte. Nobody edits it here, and `npm run check` compares it with the SHA-256 in [`portal/from.json`](portal/from.json). Its own Content-Security-Policy header is copied from the file into `dist/_headers` and checked against [`portal.ts`](portal.ts) so only its own scripts and style may run.
 
+## The app page
+
+<https://getsenn.dev/app/> has one field for an email, for people who want to try the app for Senn. The words of its three pages and the privacy line are in [`app-words.ts`](app-words.ts). No JavaScript is needed. The form posts to `getsenn.dev/app/send`, where the Worker in [`cloudflare/app/`](cloudflare/app) sends the address to us as a mail and answers 303 to `/app/thanks/`, or to `/app/again/` when something does not work. It stores no address and logs none: only the date and the number of mails of the day, up to 100 a UTC day, and the rate limit of 3 calls a minute for one IP address where Cloudflare has the binding, with the IP only as the key in memory.
+
+Three things are set once in the Cloudflare dashboard for the Worker `getsenn-app`:
+
+1. **The sending domain.** Under Compute, Email Service, Email Sending, Onboard Domain, set up `getsenn.dev`. It adds the records under `cf-bounce.getsenn.dev` and a `_dmarc` record with `p=reject` when there is none.
+2. **The secret `MAIL_TO`.** Add it in the settings of the Worker. It is the address the mail goes to, the private address of the owner, and it stands in no file of this repository. On the free plan Cloudflare sends only to destination addresses verified in the account.
+3. **The route.** Add once the route `getsenn.dev/app/send` to the Worker `getsenn-app`, so that the upload token needs no rights on the domain.
+
+To try the Worker in this repository, with Miniflare and a stand-in for the mail and the limiter:
+
+```
+cd cloudflare
+npm ci --ignore-scripts
+npm run types
+npm run test-app
+npm run rehearse-app
+```
+
+`npm run try-app` runs it locally with `wrangler dev --config app/wrangler.jsonc`; it needs `MAIL_TO` set and a stand-in for the mail to send anything.
+
 ## The install script
 
 [`install.sh`](install.sh) goes online as <https://getsenn.dev/install.sh>, byte for byte and as plain text, so people can read it before running `curl -fsSL https://getsenn.dev/install.sh | sh`. What it promises stands at its top. To test it locally with Docker and OpenSSL, run:
@@ -67,7 +89,7 @@ npm run test-hello
 
 ## How it gets online
 
-The site is a Cloudflare Worker with static assets configured in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc), with headers from [`headers.txt`](headers.txt). A change on `main` runs [`online.yml`](.github/workflows/online.yml), which builds the site, runs `npm run check` and the install script tests, uploads `dist/` to Cloudflare and compares the live pages with the build. The hello Worker deploys separately through [`hello.yml`](.github/workflows/hello.yml).
+The site is a Cloudflare Worker with static assets configured in [`cloudflare/wrangler.jsonc`](cloudflare/wrangler.jsonc), with headers from [`headers.txt`](headers.txt). A change on `main` runs [`online.yml`](.github/workflows/online.yml), which builds the site, runs `npm run check` and the install script tests, uploads `dist/` to Cloudflare and compares the live pages with the build. The hello Worker deploys separately through [`hello.yml`](.github/workflows/hello.yml), and the app Worker through [`app.yml`](.github/workflows/app.yml).
 
 ## Licence
 

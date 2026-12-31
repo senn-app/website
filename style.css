@@ -161,6 +161,15 @@ td:first-child { min-width: 9rem; }
 
 .product .privacy { margin-top: 3rem; color: var(--grey); font-size: 1rem; }
 
+/* The app page */
+.app h1 { margin: 1.5rem 0 1.25rem; font-size: 2.25rem; }
+.app form { max-width: 30rem; margin: 2rem 0 0; }
+.app form label { display: block; margin: 0 0 0.35rem; padding: 0; font-weight: 700; }
+.app .hint { margin: 0 0 0.5rem; color: var(--grey); font-size: 1.0625rem; line-height: 1.4; }
+.app input[type=email] { width: 100%; margin: 0 0 1.5rem; padding: 0.65rem 0.8rem; border: 1px solid #6B7275; border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; }
+.app button.send { width: 100%; padding: 1.05rem; border: 0; border-radius: 6px; background: var(--ink); color: var(--paper); font: 700 1.1875rem/1 "Atkinson Hyperlegible Next", sans-serif; cursor: pointer; }
+.app form .small { margin: 1rem 0 0; color: var(--grey); font-size: 1.0625rem; line-height: 1.45; }
+
 .bottom { margin-top: 5rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid var(--line); }
 .bottom p { margin: 0; }
 .bottom a { display: inline-block; padding-block: 0.35rem; }

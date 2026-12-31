@@ -6,6 +6,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked, type Tokens } from 'marked';
+import { appWords } from './app-words.ts';
 import pages from './pages.json' with { type: 'json' };
 import { portalRule } from './portal.ts';
 import realRelease from './release.json' with { type: 'json' };
@@ -57,9 +58,11 @@ interface Frame {
   description: string;
   className: string;
   body: string;
+  noIndex?: boolean;
+  noScript?: boolean;
 }
 
-function frame({ url, title, description, className, body }: Frame) {
+function frame({ url, title, description, className, body, noIndex, noScript }: Frame) {
   const address = settings.site + url;
   return `<!DOCTYPE html>
 <html lang="en">
@@ -68,7 +71,7 @@ function frame({ url, title, description, className, body }: Frame) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
-${madeUp || !url ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${address}">
+${madeUp || !url || noIndex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${address}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Senn">
 <meta property="og:url" content="${address}">
@@ -84,8 +87,7 @@ ${madeUp || !url ? '<meta name="robots" content="noindex">' : `<link rel="canoni
 <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
 <link rel="preload" href="/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
-<script src="/copy.js" defer></script>
-</head>
+${noScript ? '' : '<script src="/copy.js" defer></script>\n'}</head>
 <body>
 <a class="skip" href="#text">Skip to the text</a>
 ${madeUp ? '<p class="made-up">Preview for us. The release on this page is made up. There is nothing to download at its addresses.</p>\n' : ''}<header class="top">
@@ -96,7 +98,8 @@ ${madeUp ? '<p class="made-up">Preview for us. The release on this page is made 
 ${body}
 </main>
 <footer class="bottom">
-<p class="links"><a href="${settings.repository}">GitHub</a> <a href="/docs/">Docs</a> <a href="/#privacy">Privacy</a></p>
+<p class="links"><a href="${settings.repository}">GitHub</a> <a href="/docs/">Docs</a> <a href="/app/">App</a> <a href="/#privacy">Privacy</a></p>
+<p>Write to me: <a href="mailto:hello@getsenn.dev">hello@getsenn.dev</a></p>
 <p><a href="${link('AGENTS.md', 'SECURITY.md')}">Found a security problem?</a> <a href="mailto:security@getsenn.dev">security@getsenn.dev</a></p>
 </footer>
 </body>
@@ -226,7 +229,7 @@ function hasPartners(line: string) {
 }
 
 function productPage() {
-  const values: Record<string, string | number> = { site: settings.site, systems: systems(), install: install(), note: note() };
+  const values: Record<string, string | number> = { site: settings.site, systems: systems(), install: install(), note: note(), 'app-privacy': escape(appWords.privacyLine) };
   for (const [name, file] of [['wide', 'looks-after-wide'], ['tall', 'looks-after-tall'], ['dimmer-wide', 'dimmer-wide'], ['dimmer-tall', 'dimmer-tall']] as const) {
     const svg = read(`pictures/${file}.svg`);
     for (const side of ['width', 'height']) {
@@ -262,6 +265,53 @@ function productPage() {
     title: 'Senn: a free checkup for your Linux server',
     description: "Senn is a small, free program for your own Linux server or VPS. It tells you which system updates are waiting, which ports are open and what it couldn't check.",
   });
+}
+
+// ---- the app page ----
+
+/** The three pages of the app: the form, and what the Worker leads to after it. */
+function appPages() {
+  const { title, intro, label, hint, button, small, privacy, thanks, again } = appWords;
+  write('app/index.html', frame({
+    url: '/app/',
+    title: `${title} | Senn`,
+    description: intro,
+    className: 'product app',
+    noScript: true,
+    body: `<h1>${escape(title)}</h1>
+<p>${escape(intro)}</p>
+<form action="/app/send" method="post">
+<label for="email">${escape(label)}</label>
+<p class="hint" id="email-hint">${escape(hint)}</p>
+<input id="email" name="email" type="email" required autocomplete="email" maxlength="254" aria-describedby="email-hint">
+<div hidden aria-hidden="true">
+<label for="website">Website</label>
+<input id="website" name="website" type="text" autocomplete="off" tabindex="-1">
+</div>
+<button class="send" type="submit">${escape(button)}</button>
+<p class="small">${escape(small)} <a href="/#privacy">${escape(privacy)}</a></p>
+</form>`,
+  }));
+  write('app/thanks/index.html', frame({
+    url: '/app/thanks/',
+    title: `${thanks.title} | Senn`,
+    description: thanks.text,
+    className: 'product app',
+    noIndex: true,
+    noScript: true,
+    body: `<h1>${escape(thanks.title)}</h1>
+<p>${escape(thanks.text)}</p>`,
+  }));
+  write('app/again/index.html', frame({
+    url: '/app/again/',
+    title: `${again.title} | Senn`,
+    description: `${again.before}${again.between}${again.address}${again.after}`,
+    className: 'product app',
+    noIndex: true,
+    noScript: true,
+    body: `<h1>${escape(again.title)}</h1>
+<p><a href="/app/">${escape(again.before)}</a>${escape(again.between)}<a href="mailto:${escape(again.address)}">${escape(again.address)}</a>${escape(again.after)}</p>`,
+  }));
 }
 
 // ---- the docs ----
@@ -415,6 +465,7 @@ ${list(pages.filter(p => p.more))}`,
 
 rmSync(out, { recursive: true, force: true });
 write('index.html', productPage());
+appPages();
 docs();
 docsIndex();
 write('404.html', frame({ url: '', title: 'Not found | Senn', description: 'There is no page at this address.', className: 'product', body: '<h1>There is no page here.</h1>\n<p><a href="/docs/">All docs</a></p>' }));
@@ -443,6 +494,6 @@ if (madeUp) {
 } else {
   write('_headers', read('headers.txt').replace('{{portal-rule}}', () => rule));
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${settings.site}/sitemap.xml\n`);
-  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/docs/', ...pages.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/app/', '/docs/', ...pages.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 console.log(`Built ${out}`);

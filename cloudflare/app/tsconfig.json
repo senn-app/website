@@ -1,0 +1,8 @@
+{
+  // The Worker. It knows the names of Cloudflare's runtime, and none of Node.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["@cloudflare/workers-types"]
+  },
+  "files": ["worker.ts"]
+}

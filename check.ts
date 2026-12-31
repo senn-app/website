@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HtmlValidate } from 'html-validate';
+import { appWords } from './app-words.ts';
 import { headersFor } from './headers.ts';
 import { portalRule } from './portal.ts';
 import portalFrom from './portal/from.json' with { type: 'json' };
@@ -139,13 +140,38 @@ if (!pages.get('index.html')?.includes('<p class="made-up">')) {
   if (headersFor(text, '/portal/').get('x-robots-tag') !== 'noindex') {
     wrong('_headers', 'lets a search find /portal/, with its made-up server');
   }
-  for (const file of files.filter(f => f !== '_headers' && f !== portalFile)) {
+  for (const file of files.filter(f => f !== '_headers' && f !== portalFile && f !== 'app/index.html')) {
     if (policy(`/${file.replace(/(^|\/)index\.html$/, '$1')}`) !== policy('/')) {
       wrong('_headers', `another rule for ${file} than for the product page`);
     }
   }
-  if (readFileSync(join(root, 'sitemap.xml'), 'utf8').includes('/portal')) {
+  const appPolicy = (policy('/') ?? '').replace("form-action 'none'", "form-action 'self'");
+  if (policy('/app/') !== appPolicy) {
+    wrong('_headers', "the rule for /app/ is not the rule of the product page with form-action 'self'");
+  }
+  if (headersFor(text, '/app/').get('referrer-policy') !== 'same-origin') {
+    wrong('_headers', 'the rule for /app/ does not keep requests to our origin, and its form would send Origin: null');
+  }
+  if (headersFor(text, '/').get('referrer-policy') !== 'no-referrer') {
+    wrong('_headers', 'the rule for / does not keep no-referrer');
+  }
+  for (const url of ['/app/thanks/', '/app/again/']) {
+    if (policy(url) !== policy('/')) {
+      wrong('_headers', `another Content-Security-Policy for ${url} than for the product page`);
+    }
+    if (headersFor(text, url).get('x-robots-tag') !== 'noindex') {
+      wrong('_headers', `lets a search find ${url}`);
+    }
+  }
+  const sitemap = readFileSync(join(root, 'sitemap.xml'), 'utf8');
+  if (sitemap.includes('/portal')) {
     wrong('sitemap.xml', 'names the example of the portal');
+  }
+  if (!sitemap.includes(`<loc>${settings.site}/app/</loc>`)) {
+    wrong('sitemap.xml', 'does not name /app/');
+  }
+  if (sitemap.includes('/app/thanks') || sitemap.includes('/app/again')) {
+    wrong('sitemap.xml', 'names a page of the app that is noindex');
   }
 }
 
@@ -155,6 +181,66 @@ if (front === undefined) {
 }
 if (/[—!]/.test(front.replace(/<!DOCTYPE/, '')) || /\p{Extended_Pictographic}/u.test(front)) {
   wrong('index.html', 'has an em dash, an exclamation mark or an emoji');
+}
+if (!front.includes(`for up to 31 days. ${appWords.privacyLine}`)) {
+  wrong('index.html', 'does not say in the privacy line what happens to an email from getsenn.dev/app');
+}
+
+// The three pages of the app: the form works without JavaScript, and the two pages after it stay out of search.
+const app = pages.get('app/index.html');
+if (app === undefined) {
+  wrong('app/index.html', 'is not there');
+} else {
+  for (const part of ['action="/app/send"', 'method="post"', 'type="email"', 'required', 'autocomplete="email"', 'maxlength="254"', 'aria-describedby="email-hint"', 'id="email-hint"', 'for="email"', 'id="email"', 'name="website"', 'autocomplete="off"', 'name="email"', 'type="submit"', 'href="/#privacy"']) {
+    if (!app.includes(part)) {
+      wrong('app/index.html', `has no ${part}`);
+    }
+  }
+  for (const part of [appWords.title, appWords.intro, appWords.label, appWords.hint, appWords.button, appWords.small, appWords.privacy]) {
+    if (!app.includes(part)) {
+      wrong('app/index.html', `has no "${part}"`);
+    }
+  }
+  if (/<script\b/.test(app)) {
+    wrong('app/index.html', 'has a script, and the page works without one');
+  }
+}
+for (const [file, heading] of [['app/thanks/index.html', appWords.thanks.title], ['app/again/index.html', appWords.again.title]] as const) {
+  const html = pages.get(file);
+  if (html === undefined) {
+    wrong(file, 'is not there');
+  } else {
+    if (!html.includes('<h1>' + heading + '</h1>')) {
+      wrong(file, `has no heading "${heading}"`);
+    }
+    if (!html.includes('<meta name="robots" content="noindex">')) {
+      wrong(file, 'does not say noindex');
+    }
+  }
+}
+if (!pages.get('app/thanks/index.html')?.includes(appWords.thanks.text)) {
+  wrong('app/thanks/index.html', 'does not say that I will write when it can be installed');
+}
+const again = pages.get('app/again/index.html');
+const againText = `<a href="/app/">${appWords.again.before}</a>${appWords.again.between}<a href="mailto:${appWords.again.address}">${appWords.again.address}</a>${appWords.again.after}`;
+if (!again?.includes(againText)) {
+  wrong('app/again/index.html', 'does not say how to try again or write');
+}
+
+// Every page has the same footer, with the app link and the address above the security line.
+for (const [file, html] of pages) {
+  if (file === portalFile) {
+    continue;
+  }
+  if (!html.includes('<a href="/docs/">Docs</a> <a href="/app/">App</a> <a href="/#privacy">Privacy</a>')) {
+    wrong(file, 'does not have App between Docs and Privacy in the footer');
+  }
+  if (!html.includes('Write to me: <a href="mailto:hello@getsenn.dev">hello@getsenn.dev</a>')) {
+    wrong(file, 'has no "Write to me" line in the footer');
+  }
+  if (html.indexOf('Write to me:') > html.indexOf('Found a security problem?')) {
+    wrong(file, 'puts the "Write to me" line below the security line');
+  }
 }
 
 // All a first visit can load, not packed, with both sizes of each sketch. A film with preload="none" waits for a click, so only its poster counts.

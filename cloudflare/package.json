@@ -6,9 +6,12 @@
     "try": "wrangler dev",
     "rehearse": "wrangler deploy --dry-run",
     "test-hello": "node --test hello/test.ts",
-    "types": "tsc --noEmit && tsc --noEmit --project hello",
+    "test-app": "node --test app/test.ts",
+    "types": "tsc --noEmit && tsc --noEmit --project hello && tsc --noEmit --project app",
     "try-hello": "wrangler dev --config hello/wrangler.jsonc",
-    "rehearse-hello": "wrangler deploy --dry-run --config hello/wrangler.jsonc"
+    "rehearse-hello": "wrangler deploy --dry-run --config hello/wrangler.jsonc",
+    "try-app": "wrangler dev --config app/wrangler.jsonc",
+    "rehearse-app": "wrangler deploy --dry-run --config app/wrangler.jsonc"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261210.1",

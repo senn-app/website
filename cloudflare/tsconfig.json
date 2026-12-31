@@ -1,6 +1,6 @@
 {
-  // What Node runs here: the test and the copy of the numbers. The Worker itself has hello/tsconfig.json.
-  // The strict rules stand here a second time, so that the site and the hello stay apart.
+  // What Node runs here: the tests and the copy of the numbers. The Workers themselves have hello/tsconfig.json and app/tsconfig.json.
+  // The strict rules stand here a second time, so that the site and the Workers stay apart.
   "compilerOptions": {
     "noEmit": true,
     "strict": true,
@@ -14,5 +14,5 @@
     "lib": ["es2024"],
     "types": ["node"]
   },
-  "files": ["hello/test.ts", "hello/keep.ts"]
+  "files": ["hello/test.ts", "hello/keep.ts", "app/test.ts"]
 }
