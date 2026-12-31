@@ -46,7 +46,8 @@ const refused = 'Nothing was installed.';
 const stopped = 'Stopped. Nothing was installed.';
 const usrBin = 'Something is already at /usr/bin/senn, the place of the Senn package.';
 const usrBinHow = 'If you installed that package, update it the way you installed it, not with this script.';
-const unsafeTmp = ['As root we only use /tmp when it is a normal folder of root, and no other account can move our files in it.', 'Here that is not so.'];
+const unsafeTmp = ['We only use /tmp when it is a real folder of root, and no other account can move our files in it.', 'Here that is not so. You can install by hand instead: https://getsenn.dev/#install'];
+const untouched = (path: string) => `[ "$(stat -c %Y ${path})" = 1000000000 ] && [ -z "$(ls -A ${path})" ] && echo clean`;
 const chrootBefore = 'rm -rf /dev/chroot; mkdir -p /dev/chroot/bin /dev/chroot/dev; : > /dev/chroot/dev/null; cp "$(command -v busybox)" /dev/chroot/bin/sh; chmod 755 /dev/chroot/bin/sh; cp /install.sh /dev/chroot/install.sh';
 const chrootLinux = `chroot /dev/chroot /bin/sh -c 'uname() { [ "$1" = -s ] && echo Linux || echo x86_64; }; getconf() { [ "$1" = LONG_BIT ] && echo 64 || echo "glibc 2.41"; }; . /install.sh'`;
 const chrootDarwin = `chroot /dev/chroot /bin/sh -c 'uname() { echo Darwin; }; getconf() { exit 1; }; . /install.sh'`;
@@ -118,7 +119,6 @@ const good: Case[] = [
   { name: 'A loose umask makes no world-writable folders', run: 'umask 000; sh < /install.sh', says: ['Senn is installed'], different: newInHome, there: 'new-x64' },
   { name: 'Root with a strict umask makes a readable /usr/local/bin', account: 0, before: 'rmdir /usr/local/bin', run: 'umask 077; sh < /install.sh', says: ['Senn is installed'], different: ['+ 755 0 /usr/local/bin', ...newForRoot], there: 'new-x64' },
   { name: 'An existing folder keeps its mode', before: asAnna('mkdir -p /home/anna/.local/bin; chmod 700 /home/anna/.local /home/anna/.local/bin'), says: ['Senn is installed'], different: ['+ 755 1000 /home/anna/.local/bin/senn'], there: 'new-x64' },
-  { name: 'TMPDIR starts with a dash', before: asAnna('mkdir -p /home/anna/-x'), run: 'cd /home/anna && TMPDIR=-x sh < /install.sh', says: ['Senn is installed'], different: newInHome, there: 'new-x64' },
   { name: 'sync that takes no file argument', before: instead('sync', '[ $# -eq 0 ] || exit 1; /usr/bin/sync'), run: withInstead, says: ['Senn is installed'], different: newInHome, there: 'new-x64' },
   {
     name: "A home folder with a space and a ', and no sed",
@@ -237,42 +237,60 @@ const place: Case[] = [
   { name: 'HOME is not there', env: { HOME: '/home/nobody' }, code: 1, says: ['Your home folder is not there: /home/nobody', refused] },
   { name: 'Root needs no HOME', account: 0, run: 'unset HOME; sh < /install.sh', says: ['Senn is installed'], different: newForRoot, there: 'new-x64' },
   { name: 'Root ignores TMPDIR', account: 0, env: { TMPDIR: '/nowhere' }, says: ['Senn is installed'], different: newForRoot, there: 'new-x64' },
+  {
+    name: "TMPDIR is ignored: a folder of one's own",
+    before: asAnna('mkdir -p /home/anna/tmp; chmod 700 /home/anna/tmp; touch -d @1000000000 /home/anna/tmp'),
+    env: { TMPDIR: '/home/anna/tmp' },
+    says: ['Senn is installed'], different: newInHome, there: 'new-x64',
+    after: untouched('/home/anna/tmp'), finds: 'clean',
+  },
+  {
+    name: 'TMPDIR is ignored: a name that starts with a dash',
+    before: asAnna('mkdir -p /home/anna/-x; chmod 700 /home/anna/-x; touch -d @1000000000 /home/anna/-x'),
+    run: 'cd /home/anna && TMPDIR=-x sh < /install.sh',
+    says: ['Senn is installed'], different: newInHome, there: 'new-x64',
+    after: untouched('/home/anna/-x'), finds: 'clean',
+  },
+  {
+    name: 'TMPDIR is ignored: a folder that is not there',
+    env: { TMPDIR: '/nowhere' },
+    says: ['Senn is installed'], different: newInHome, there: 'new-x64',
+    after: '[ ! -e /nowhere ] && echo clean', finds: 'clean',
+  },
+  {
+    name: 'TMPDIR is ignored: a folder open to everybody',
+    before: asAnna('mkdir -p /home/anna/tmp; chmod 777 /home/anna/tmp; touch -d @1000000000 /home/anna/tmp'),
+    env: { TMPDIR: '/home/anna/tmp' },
+    says: ['Senn is installed'], different: newInHome, there: 'new-x64',
+    after: untouched('/home/anna/tmp'), finds: 'clean',
+  },
+  {
+    name: 'TMPDIR is ignored: a link of another account in /tmp',
+    before: 'mkdir -p /tmp/other; chmod 777 /tmp/other; touch -d @1000000000 /tmp/other; ln -s /tmp/other /tmp/other-link',
+    env: { TMPDIR: '/tmp/other-link' },
+    says: ['Senn is installed'], different: newInHome, there: 'new-x64',
+    after: untouched('/tmp/other'), finds: 'clean',
+  },
+  { name: 'A normal account refuses a /tmp without sticky bit', before: 'chmod 777 /tmp', code: 1, says: [...unsafeTmp, refused] },
+  { name: 'A normal account refuses a /tmp of another account, even with mode 755', before: 'chown 1000:1000 /tmp; chmod 755 /tmp', code: 1, says: [...unsafeTmp, refused] },
   { name: 'Root refuses a /tmp without sticky bit', account: 0, before: 'chmod 777 /tmp', code: 1, says: [...unsafeTmp, refused] },
   { name: 'Root refuses a /tmp of another account, even with mode 755', account: 0, before: 'chown 1000:1000 /tmp; chmod 755 /tmp', code: 1, says: [...unsafeTmp, refused] },
   {
-    name: 'A normal account refuses a temporary folder that others can change',
-    before: asAnna('mkdir -p /home/anna/tmp; chmod 777 /home/anna/tmp'),
-    env: { TMPDIR: '/home/anna/tmp' }, code: 1,
-    says: ['We do not use /home/anna/tmp as a temporary folder when another account can move our files in it.', 'Make it yours alone with: chmod 700 /home/anna/tmp', refused],
-  },
-  {
-    name: 'A normal account refuses its own temporary folder with mode 775',
-    before: asAnna('mkdir -p /home/anna/tmp; chmod 775 /home/anna/tmp'),
-    env: { TMPDIR: '/home/anna/tmp' }, code: 1,
-    says: ['We do not use /home/anna/tmp as a temporary folder when another account can move our files in it.', 'Make it yours alone with: chmod 700 /home/anna/tmp', refused],
-  },
-  {
-    name: 'A normal account refuses a /tmp that others can change',
-    before: 'chmod 777 /tmp', code: 1,
-    says: ['We do not use /tmp as a temporary folder when another account can move our files in it.', 'Use a folder of your own: chmod 700 FOLDER. Or use /tmp with the sticky bit.', refused],
-  },
-  {
-    name: "A TMPDIR that is a link to a folder of one's own installs",
-    before: asAnna('mkdir -p /home/anna/real; ln -s /home/anna/real /home/anna/link'),
-    env: { TMPDIR: '/home/anna/link' },
-    says: ['Senn is installed'], different: newInHome, there: 'new-x64',
-  },
-  {
-    name: 'A /tmp that is a link to a safe folder installs',
+    name: 'A normal account refuses /tmp as a link to a safe folder',
     before: 'rm -rf /tmp; mkdir -p /var/tmp/senn-tmp; chmod 1777 /var/tmp/senn-tmp; ln -s /var/tmp/senn-tmp /tmp',
-    says: ['Senn is installed'], different: newInHome, there: 'new-x64',
+    code: 1, says: [...unsafeTmp, refused],
   },
   {
-    name: 'Root installs with a /tmp that is a link to a safe folder',
+    name: 'Root refuses /tmp as a link to a safe folder',
     account: 0,
     before: 'rm -rf /tmp; mkdir -p /root/tmp; chmod 1777 /root/tmp; ln -s /root/tmp /tmp',
-    says: ['Senn is installed: /usr/local/bin/senn'],
-    different: newForRoot, there: 'new-x64',
+    code: 1, says: [...unsafeTmp, refused],
+  },
+  {
+    name: "Root refuses /tmp as a link into anna's home",
+    account: 0,
+    before: 'rm -rf /tmp; mkdir -p /home/anna/tmp; chown 1000:1000 /home/anna; chmod 1777 /home/anna/tmp; ln -s /home/anna/tmp /tmp',
+    code: 1, says: [...unsafeTmp, refused],
   },
   {
     name: 'Root with no /usr/local/bin has no ls error',
@@ -355,7 +373,8 @@ const place: Case[] = [
   { name: 'A folder that this account may not write to', before: `${folders}; chmod 555 /home/anna/.local/bin`, code: 1, says: ['This account may not write to /home/anna/.local/bin.', refused] },
   { name: 'Root, and the disk is read-only', account: 0, docker: ['--read-only', '--tmpfs', '/tmp'], code: 1, says: ['This account may not write to /usr/local/bin.', refused] },
   { name: 'No space for the temporary folder', docker: ['--tmpfs', '/tmp:size=1m,mode=1777'], code: 1, says: ['curl: (23)', 'We could not load', refused] },
-  { name: 'No temporary folder at all', env: { TMPDIR: '/nowhere' }, code: 1, says: ['We could not make a temporary folder.', refused] },
+  { name: 'No /tmp', before: 'rm -rf /tmp', code: 1, says: [...unsafeTmp, refused] },
+  { name: 'Root with no /tmp', account: 0, before: 'rm -rf /tmp', code: 1, says: [...unsafeTmp, refused] },
   { name: 'No space at the place of the file: empty folders are cleaned up', docker: ['--tmpfs', '/home/anna:size=1m,uid=1000,mode=755'], look: '/home/anna', code: 1, says: ['We could not write to /home/anna/.local/bin', refused] },
   { name: 'No space at the place of the file: an existing .local stays', docker: ['--tmpfs', '/home/anna:size=1m,uid=1000,mode=755'], look: '/home/anna', before: asAnna('mkdir /home/anna/.local'), code: 1, says: ['We could not write to /home/anna/.local/bin', refused] },
   { name: 'No space, and the old version stays', docker: ['--tmpfs', '/home/anna:size=4m,uid=1000,mode=755'], look: '/home/anna', before: older, code: 1, says: ['We could not write to', refused], there: 'old-x64' },
