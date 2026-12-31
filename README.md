@@ -384,7 +384,7 @@ The two Workers, www and the brake are done, see [how they are set up](#done-alr
    gh secret list --env cloudflare --repo senn-app/website
    ```
 7. **The domain and the route.** Only the owner does this, in Cloudflare. From here until step 8 is done, the address says "Hello World", so do both in one go.
-    - The domain: **Workers & Pages** > `getsenn-dev` > **Domains** > **Add Domain**: `getsenn.dev`. On 28 December 2026 `getsenn.dev` itself had no DNS record, only `www`, so there is nothing to delete first.
+    - The domain: **Workers & Pages** > `getsenn-dev` > **Domains** > **Add Domain**: `getsenn.dev`. On 28 December 2026 `getsenn.dev` itself had no DNS record, only `www`, so there is nothing to delete first. The click **Add Domain** also makes the DNS entry for `getsenn.dev` and its certificate, so nobody makes one by hand. A name server which was asked for `getsenn.dev` before may say "no address" for up to 30 minutes after the click.
     - The address of the hello: **Workers & Pages** > `getsenn-hello` > **Domains** > **Add Route**. Zone: `getsenn.dev`. Route: `getsenn.dev/hello*`, with the star, because without it the part after `?` does not match. If the form asks what happens over the daily limit, choose **Fail open**. Then save it.
 8. **Start.** The first command switches the upload on. Until then a push to `main` uploads nothing, and is not red. Then both workflows, in any order:
 

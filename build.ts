@@ -240,7 +240,9 @@ function productPage() {
   });
   const pageText = body.replace(/<[^>]*>/g, '');
   for (const line of Object.keys(promises)) {
-    if (!release.version && line === releaseSystems) continue;
+    if (!release.version && line === releaseSystems) {
+      continue;
+    }
     if (!pageText.includes(line)) {
       throw new Error(`The page has no line "${line}"`);
     }
