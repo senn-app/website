@@ -70,7 +70,7 @@ npm run rehearse-app
 npm run try-app -- --var MAIL_TO:inbox@example.test
 ```
 
-Wrangler then only writes the mail to a file under `.wrangler/tmp/email/`; no mail leaves your computer.
+Wrangler then only writes the mail to a file under `cloudflare/app/.wrangler/tmp/email/`; no mail leaves your computer.
 
 ## The install script
 
