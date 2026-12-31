@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 const allowed = "default-src 'none'; script-src {scripts}; style-src {style}; font-src data:; img-src data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'";
 const line = /^<meta http-equiv="Content-Security-Policy" content="([^"\n]*)">$/gm;
 const hashToken = /^'sha256-[A-Za-z0-9+/]{43}='$/;
+const dataScript = /^<script type="application\/json"( data-made-up)? id="files">$/;
 
 const hashes = (html: string, tag: string) => [...html.matchAll(new RegExp(`<${tag}\\b([^>]*)>(.*?)</${tag}\\b[^>]*>`, 'gis'))]
   // This one is data. A browser never runs it, and no hash lets it in.
@@ -33,6 +34,28 @@ export function portalRule(html: string) {
   }
   if ([...scripts, ...styles].some(token => !hashToken.test(token)) || rule !== allowed.replace('{scripts}', scripts.join(' ')).replace('{style}', styles.join(' '))) {
     problems.push(`its rule is not the one in portal.ts: ${rule}`);
+  }
+
+  // Each script tag is either the data tag or a plain <script> of ours, and none hides in an HTML comment.
+  const scriptTags: string[] = [];
+  let inComment = false;
+  let hidden = false;
+  for (const match of html.matchAll(/<!--|-->|<script\b[^>]*>?/gi)) {
+    const token = match[0];
+    if (token === '<!--') {
+      inComment = true;
+    } else if (token === '-->') {
+      inComment = false;
+    } else if (inComment) {
+      hidden = true;
+    } else {
+      scriptTags.push(token);
+    }
+  }
+  const plain = scriptTags.filter(tag => tag === '<script>').length;
+  const data = scriptTags.filter(tag => dataScript.test(tag)).length;
+  if (hidden || plain !== scripts.length || data !== 1 || scriptTags.length !== scripts.length + 1) {
+    problems.push('its script tags are not one data tag and plain <script> tags without attributes');
   }
   return { rule, problems };
 }

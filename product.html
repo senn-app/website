@@ -41,7 +41,7 @@
 <p>If the postgres port above is meant to be open, tell Senn, and it stops asking until something about it changes:</p>
 <pre class="command"><code>senn answer 93780e intended --why "only our own machines get through the firewall"</code></pre>
 <p>You can also look at the note in your browser. Type this on your own computer, with your account and your server in it:</p>
-<pre class="command"><code>ssh you@your-server '~/.local/bin/senn view --html' > senn.html</code></pre>
+<pre class="command"><code>ssh you@your-server .local/bin/senn view --html > senn.html</code></pre>
 <p>Then open the file. It also shows a map of what can reach what. Keep it to yourself, because it tells what's open on your server. If root runs Senn, you need <a href="/docs/page/">another line</a>. Here's <a href="/portal/?data=first-visit">an example with made-up data</a>.</p>
 </section>
 

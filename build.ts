@@ -195,6 +195,18 @@ const promises: Record<string, [file: string, sentence: string][]> = {
     ['PRIVACY.md', 'The first note tells you about it, and nothing is sent before the week after.'],
     ['PRIVACY.md', '`senn plugin off hello`. It stays off with a newer Senn too.'],
   ],
+  'You can also look at the note in your browser. Type this on your own computer, with your account and your server in it:': [
+    ['docs/page.md', '`senn view --html` prints the last visit as a page for your browser: the questions that wait for you, the numbers, everything we found, and the map of what can reach what.'],
+    ['docs/page.md', 'Type this on your own computer, with your account and your server in it.'],
+  ],
+  "Then open the file. It also shows a map of what can reach what. Keep it to yourself, because it tells what's open on your server. If root runs Senn, you need another line. Here's an example with made-up data.": [
+    ['docs/page.md', 'It is one file. It opens with a double click, needs no network and sends nothing.'],
+    ['docs/page.md', '`senn view --html` prints the last visit as a page for your browser: the questions that wait for you, the numbers, everything we found, and the map of what can reach what.'],
+    ['docs/page.md', '**The file tells what is open on your server.**'],
+    ['docs/page.md', 'So do not put it on a web server or into a chat, and delete it when you are done.'],
+    ['docs/page.md', 'If root runs it, and you can sign in as root:'],
+    ['docs/page.md', 'If root runs Senn and nobody can sign in as root, make the file on the server.'],
+  ],
 };
 
 /** The page promises nothing that the documentation does not promise. When a sentence changes on one side, somebody has to look at the pair. */
@@ -225,6 +237,13 @@ function productPage() {
     }
     return String(value);
   });
+  const pageText = body.replace(/<[^>]*>/g, '');
+  for (const line of Object.keys(promises)) {
+    if (!pageText.includes(line)) {
+      throw new Error(`The page has no line "${line}"`);
+    }
+    hasPartners(line);
+  }
   for (const [, inner = ''] of body.slice(body.indexOf('id="never"')).matchAll(/<(?:li|p)>(.*?)<\/(?:li|p)>/gs)) {
     const line = inner.replace(/<\/?code>/g, '');
     // The link to the full list promises nothing.
@@ -327,6 +346,17 @@ function docs() {
   // A new page in docs/, or one of those beside it, must be put in its place, or left out on purpose.
   const found = [...beside.filter(f => existsSync(join(program, f))), ...readdirSync(join(program, 'docs'), { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.md')).map(f => `docs/${f.replaceAll('\\', '/')}`)];
   const known = [...pages.map(p => p.file), ...settings.leaveOut];
+  const markers: string[] = [];
+  for (const file of found) {
+    readFileSync(join(program, file), 'utf8').split('\n').forEach((text, index) => {
+      if (text.includes('TO CHECK')) {
+        markers.push(`${file}:${index + 1}: ${text.trim()}`);
+      }
+    });
+  }
+  if (markers.length) {
+    throw new Error(`The docs contain "TO CHECK":\n${markers.join('\n')}`);
+  }
   const lost = [...found.filter(f => !known.includes(f)), ...known.filter(f => !found.includes(f))];
   if (lost.length) {
     throw new Error(`pages.json, "leaveOut" in settings.json and the pages of the program do not agree about: ${lost.join(', ')}`);

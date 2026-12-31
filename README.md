@@ -75,7 +75,7 @@ We take no such file from a stranger, also not when the check on the pull reques
 - The file that you built from it yourself has the same sum. Reading the changes does not replace that.
 - The pull request does not also change `check.ts`, `build.ts`, `portal.ts`, `headers.ts`, `headers.txt` or a workflow. If it does, a green check says nothing about the file.
 
-The rule for what a browser may load (Content-Security-Policy) is another one here than on our own pages. It stands in the file, with the hashes of its script and its style, and the build copies it into `dist/_headers`. Build and check allow exactly that script and that style, in this file only, and the rest of the rule must be the one in [`portal.ts`](portal.ts), word for word. In `headers.txt`, the line with `!` takes our own rule away first. Without it a browser would follow both, and the example would stay empty. The rule is only for `/portal/` itself: a wrong address below it gets our own page and our own rule.
+The rule for what a browser may load (Content-Security-Policy) is another one here than on our own pages. It stands in the file, with the hashes of its scripts (one or two) and its style, and the build copies it into `dist/_headers`. Build and check allow exactly those scripts and that style, in this file only, and the rest of the rule must be the one in [`portal.ts`](portal.ts), word for word. In `headers.txt`, the line with `!` takes our own rule away first. Without it a browser would follow both, and the example would stay empty. The rule is only for `/portal/` itself: a wrong address below it gets our own page and our own rule.
 
 It is not in the sitemap, and a header asks search engines to leave it out, so that nobody takes the made-up server for a real one.
 
