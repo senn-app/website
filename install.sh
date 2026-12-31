@@ -195,13 +195,13 @@ look_at_place() {
   fi
 }
 
-# True when $1 is a real folder, owned by root or this account, where no other account can move our files.
+# True when $1 is a real folder of root where no other account can move our files.
 safe_tmp() {
-  [ -d "$1" ] || return 1
+  [ ! -L "$1" ] && [ -d "$1" ] || return 1
   # shellcheck disable=SC2012
   ls -ldn -- "$1/." | {
     read -r mode _ owner _ || exit 1
-    if [ "$owner" != 0 ] && [ "$owner" != "$(id -u)" ]; then exit 1; fi
+    [ "$owner" = 0 ] || exit 1
     case $mode in
       d????????[tT]* | d????-??-?*) exit 0 ;;
       *) exit 1 ;;
@@ -222,26 +222,10 @@ everybody_may_write() {
 }
 
 make_work() {
-  if [ "$is_root" = 1 ]; then
-    unset TMPDIR
-    safe_tmp /tmp || stop 'As root we only use /tmp when it is a normal folder of root, and no other account can move our files in it.' \
-      'Here that is not so.'
-    work=$(make_temporary -d -- /tmp/senn.XXXXXX) || stop 'We could not make a temporary folder.'
-  else
-    place=${TMPDIR:-/tmp}
-    if [ -e "$place" ] && ! safe_tmp "$place"; then
-      owner=$(ls -ldn -- "$place/." 2>/dev/null | {
-        read -r mode _ owner _ && printf '%s' "$owner"
-      })
-      if [ "$owner" = "$(id -u)" ]; then
-        fix="Make it yours alone with: chmod 700 $place"
-      else
-        fix='Use a folder of your own: chmod 700 FOLDER. Or use /tmp with the sticky bit.'
-      fi
-      stop "We do not use $place as a temporary folder when another account can move our files in it." "$fix"
-    fi
-    work=$(make_temporary -d) || stop 'We could not make a temporary folder.'
-  fi
+  unset TMPDIR
+  safe_tmp /tmp || stop 'We only use /tmp when it is a real folder of root, and no other account can move our files in it.' \
+    'Here that is not so. You can install by hand instead: https://getsenn.dev/#install'
+  work=$(make_temporary -d -- /tmp/senn.XXXXXX) || stop 'We could not make a temporary folder.'
 }
 
 # load NAME: gets one file of the release into the temporary folder.
