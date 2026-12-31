@@ -134,8 +134,9 @@ pre code { font-size: inherit; }
 .article ul, .article ol { padding-left: 1.3em; }
 .article li { margin-bottom: 0.4rem; }
 :not(pre) > code { overflow-wrap: anywhere; }
-/* In a table a name stays in one piece. The table gets wider for it, and scrolls when there is no room. */
+/* In a table a name stays in one piece, except code beside other code in the second column of a table with a third column on a wide screen; the table scrolls when there is no room. */
 .article table code { overflow-wrap: normal; }
+@media (min-width: 40.01rem) { .article table:has(th:nth-child(3)) td:nth-child(2) code:not(:only-child) { overflow-wrap: anywhere; } }
 .article p a { overflow-wrap: break-word; }
 .article pre { overflow-x: auto; font-size: 0.9375rem; }
 .scroll { margin-bottom: 1.5rem; overflow-x: auto; }
