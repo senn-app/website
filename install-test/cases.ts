@@ -266,13 +266,13 @@ const place: Case[] = [
   },
   {
     name: 'TMPDIR is ignored: a link of another account in /tmp',
-    before: 'mkdir -p /tmp/other; chmod 777 /tmp/other; touch -d @1000000000 /tmp/other; ln -s /tmp/other /tmp/other-link',
+    before: 'mkdir -p /tmp/other; chmod 777 /tmp/other; touch -d @1000000000 /tmp/other; ln -s /tmp/other /tmp/other-link; chown -h 2000 /tmp/other-link',
     env: { TMPDIR: '/tmp/other-link' },
     says: ['Senn is installed'], different: newInHome, there: 'new-x64',
     after: untouched('/tmp/other'), finds: 'clean',
   },
   { name: 'A normal account refuses a /tmp without sticky bit', before: 'chmod 777 /tmp', code: 1, says: [...unsafeTmp, refused] },
-  { name: 'A normal account refuses a /tmp of another account, even with mode 755', before: 'chown 1000:1000 /tmp; chmod 755 /tmp', code: 1, says: [...unsafeTmp, refused] },
+  { name: 'A normal account refuses a /tmp of another account, even with mode 755', before: 'chown 2000:2000 /tmp; chmod 755 /tmp', code: 1, says: [...unsafeTmp, refused] },
   { name: 'Root refuses a /tmp without sticky bit', account: 0, before: 'chmod 777 /tmp', code: 1, says: [...unsafeTmp, refused] },
   { name: 'Root refuses a /tmp of another account, even with mode 755', account: 0, before: 'chown 1000:1000 /tmp; chmod 755 /tmp', code: 1, says: [...unsafeTmp, refused] },
   {
@@ -375,6 +375,11 @@ const place: Case[] = [
   { name: 'No space for the temporary folder', docker: ['--tmpfs', '/tmp:size=1m,mode=1777'], code: 1, says: ['curl: (23)', 'We could not load', refused] },
   { name: 'No /tmp', before: 'rm -rf /tmp', code: 1, says: [...unsafeTmp, refused] },
   { name: 'Root with no /tmp', account: 0, before: 'rm -rf /tmp', code: 1, says: [...unsafeTmp, refused] },
+  {
+    name: 'A small file that cannot be made says file',
+    before: instead('mktemp', 'case "$*" in *name.XXXXXX*) exit 1 ;; *) exec /usr/bin/mktemp "$@" ;; esac'),
+    run: withInstead, code: 1, says: ['We could not make a temporary file.', refused],
+  },
   { name: 'No space at the place of the file: empty folders are cleaned up', docker: ['--tmpfs', '/home/anna:size=1m,uid=1000,mode=755'], look: '/home/anna', code: 1, says: ['We could not write to /home/anna/.local/bin', refused] },
   { name: 'No space at the place of the file: an existing .local stays', docker: ['--tmpfs', '/home/anna:size=1m,uid=1000,mode=755'], look: '/home/anna', before: asAnna('mkdir /home/anna/.local'), code: 1, says: ['We could not write to /home/anna/.local/bin', refused] },
   { name: 'No space, and the old version stays', docker: ['--tmpfs', '/home/anna:size=4m,uid=1000,mode=755'], look: '/home/anna', before: older, code: 1, says: ['We could not write to', refused], there: 'old-x64' },

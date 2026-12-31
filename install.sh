@@ -275,7 +275,7 @@ put_in_place() {
 
   # Random name from our private $work folder; set -C creates it with O_EXCL so it never writes through a link.
   # Then write, chmod, sync and check through the open file descriptor (/proc/self/fd/3).
-  tag=$(make_temporary -- "$work/name.XXXXXX") || stop 'We could not make a temporary folder.'
+  tag=$(make_temporary -- "$work/name.XXXXXX") || stop 'We could not make a temporary file.'
   new=$folder/.senn.${tag##*.}
   (
     umask 077
