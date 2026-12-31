@@ -15,6 +15,9 @@ const hashes = (html: string, tag: string) => [...html.matchAll(new RegExp(`<${t
 /** The rule that stands in the example, and what is wrong with it. */
 export function portalRule(html: string) {
   const problems: string[] = [];
+  if (!html.startsWith('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n')) {
+    problems.push('must begin like our own example, in UTF-8');
+  }
   const found = [...html.matchAll(line)];
   // The same attribute can also send the reader to another address. No spelling hides its name.
   if (found.length !== 1 || html.match(/http-equiv/gi)?.length !== 1) {

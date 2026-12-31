@@ -111,7 +111,7 @@ function systems() {
   if (!release.version) {
     return "It's a single file for Linux x64. Alpine and very old systems probably won't run it. It can only read waiting updates on Ubuntu and Debian.";
   }
-  const line = "It's a single file for Linux, for x64 and 64-bit ARM. It runs on Ubuntu from 20.04 on and on Debian from 11 on. It may run on other systems too, but there it probably can't tell which updates are waiting. It doesn't run on Alpine.";
+  const line = releaseSystems;
   hasPartners(line);
   return line;
 }
@@ -175,8 +175,9 @@ function note() {
 }
 
 /** What the page says about the systems and under "What it never does", and the sentences it stands for, with the file of the program they are in. */
+const releaseSystems = "It's a single file for Linux, for x64 and 64-bit ARM. It runs on Ubuntu from 20.04 on and on Debian from 11 on. It may run on other systems too, but there it probably can't tell which updates are waiting. It doesn't run on Alpine.";
 const promises: Record<string, [file: string, sentence: string][]> = {
-  "It's a single file for Linux, for x64 and 64-bit ARM. It runs on Ubuntu from 20.04 on and on Debian from 11 on. It may run on other systems too, but there it probably can't tell which updates are waiting. It doesn't run on Alpine.": [
+  [releaseSystems]: [
     ['docs/dependencies.md', 'Linux with glibc 2.29 or newer, on x64 or 64-bit ARM. That is Ubuntu from 20.04 on and Debian from 11 on.'],
     ['docs/dependencies.md', 'It does not run on Alpine, which has another C library.'],
     ['README.md', 'Waiting updates are read on Ubuntu and Debian.'],
@@ -239,6 +240,7 @@ function productPage() {
   });
   const pageText = body.replace(/<[^>]*>/g, '');
   for (const line of Object.keys(promises)) {
+    if (!release.version && line === releaseSystems) continue;
     if (!pageText.includes(line)) {
       throw new Error(`The page has no line "${line}"`);
     }
