@@ -46,7 +46,7 @@ After a change to `logo/logo.svg` or to the heading of the page, run `npm run sh
 
 ## The app page
 
-<https://getsenn.dev/app/> has one field for an email, for people who want to try the app for Senn. The words of its three pages and the privacy line are in [`app-words.ts`](app-words.ts). No JavaScript is needed. The form posts to `getsenn.dev/app/send`, where the Worker in [`cloudflare/app/`](cloudflare/app) sends the address to us as a mail and answers 303 to `/app/thanks/`, or to `/app/again/` when something does not work. It stores no address and logs none: only the date and the number of mails of the day, up to 100 a UTC day, and the rate limit of 3 calls a minute for one IP address where Cloudflare has the binding, with the IP only as the key in memory.
+<https://getsenn.dev/app/> has one field for an email, for people who want to try the app for Senn. The words of its three pages and the privacy line are in [`app-words.ts`](app-words.ts). No JavaScript is needed. The form posts to `getsenn.dev/app/send`, where the Worker in [`cloudflare/app/`](cloudflare/app) sends the address to us as a mail and answers 303 to `/app/thanks/`, or to `/app/again/` when something does not work. It stores no address and our code logs none: only the date and the number of mails of the day, up to 100 a UTC day, and the rate limit of 3 calls a minute for one IP address where Cloudflare has the binding, with the IP address used only to build the key in memory. Somebody with many addresses can use up the 100 mails of a day, and people then read the address hello@getsenn.dev on the page.
 
 Three things are set once in the Cloudflare dashboard for the Worker `getsenn-app`:
 
@@ -64,7 +64,13 @@ npm run test-app
 npm run rehearse-app
 ```
 
-`npm run try-app` runs it locally with `wrangler dev --config app/wrangler.jsonc`; it needs `MAIL_TO` set and a stand-in for the mail to send anything.
+`npm run try-app` runs it locally with `wrangler dev --config app/wrangler.jsonc`. On your own computer, give it a made-up address like this:
+
+```
+npm run try-app -- --var MAIL_TO:inbox@example.test
+```
+
+Wrangler then only writes the mail to a file under `.wrangler/tmp/email/`; no mail leaves your computer.
 
 ## The install script
 

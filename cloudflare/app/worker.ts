@@ -1,6 +1,6 @@
 // getsenn.dev/app/send: takes the email from /app/ and sends it to us as a mail. See ../../README.md.
 import { DurableObject } from 'cloudflare:workers';
-import { againPath, countMail, dayOf, giveBack, isAddress, isFormType, originOkay, readForm, readLimited, thanksPath, type Day } from './rules.ts';
+import { againPath, countMail, dayOf, giveBack, isAddress, isFormType, limitKey, originOkay, readForm, readLimited, thanksPath, type Day } from './rules.ts';
 
 interface Mail {
   to: string;
@@ -59,6 +59,18 @@ export default {
     if (!originOkay(request.headers.get('origin'), request.headers.get('sec-fetch-site'))) {
       return text('Forbidden', 403);
     }
+    // Every POST from one IP uses a slot, before we spend work on the body.
+    const ip = limitKey(request.headers.get('cf-connecting-ip'));
+    if (env.PER_ADDRESS) {
+      try {
+        const { success } = await env.PER_ADDRESS.limit({ key: ip });
+        if (!success) {
+          return redirect(againPath);
+        }
+      } catch {
+        // The daily limit still protects the mailbox when the limiter is away.
+      }
+    }
     let body: string | undefined;
     try {
       body = await readBody(request);
@@ -74,17 +86,6 @@ export default {
     }
     if (!isAddress(address) || !env.MAIL_TO) {
       return redirect(againPath);
-    }
-    const ip = request.headers.get('cf-connecting-ip') ?? '';
-    if (env.PER_ADDRESS) {
-      try {
-        const { success } = await env.PER_ADDRESS.limit({ key: ip });
-        if (!success) {
-          return redirect(againPath);
-        }
-      } catch {
-        // The daily limit still protects the mailbox when the limiter is away.
-      }
     }
     const counter = env.COUNTS.get(env.COUNTS.idFromName('all'), { locationHint: 'weur' });
     let taken = false;

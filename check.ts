@@ -140,14 +140,23 @@ if (!pages.get('index.html')?.includes('<p class="made-up">')) {
   if (headersFor(text, '/portal/').get('x-robots-tag') !== 'noindex') {
     wrong('_headers', 'lets a search find /portal/, with its made-up server');
   }
-  for (const file of files.filter(f => f !== '_headers' && f !== portalFile && f !== 'app/index.html')) {
+  const ownPolicy = ['app/index.html', 'app/thanks/index.html', 'app/again/index.html'];
+  for (const file of files.filter(f => f !== '_headers' && f !== portalFile && !ownPolicy.includes(f))) {
     if (policy(`/${file.replace(/(^|\/)index\.html$/, '$1')}`) !== policy('/')) {
       wrong('_headers', `another rule for ${file} than for the product page`);
     }
   }
-  const appPolicy = (policy('/') ?? '').replace("form-action 'none'", "form-action 'self'");
+  const rootPolicy = policy('/') ?? '';
+  const withoutScriptAndMedia = (value: string) => value.replace("script-src 'self'", "script-src 'none'").replace("media-src 'self'", "media-src 'none'");
+  const appPolicy = withoutScriptAndMedia(rootPolicy).replace("form-action 'none'", "form-action 'self'");
   if (policy('/app/') !== appPolicy) {
-    wrong('_headers', "the rule for /app/ is not the rule of the product page with form-action 'self'");
+    wrong('_headers', "the rule for /app/ is not the rule of the product page with form-action 'self', script-src 'none' and media-src 'none'");
+  }
+  for (const url of ['/app/', '/app/thanks/', '/app/again/']) {
+    const value = policy(url) ?? '';
+    if (!value.includes("script-src 'none'") || !value.includes("media-src 'none'")) {
+      wrong('_headers', `${url} does not close scripts and media`);
+    }
   }
   if (headersFor(text, '/app/').get('referrer-policy') !== 'same-origin') {
     wrong('_headers', 'the rule for /app/ does not keep requests to our origin, and its form would send Origin: null');
@@ -156,8 +165,8 @@ if (!pages.get('index.html')?.includes('<p class="made-up">')) {
     wrong('_headers', 'the rule for / does not keep no-referrer');
   }
   for (const url of ['/app/thanks/', '/app/again/']) {
-    if (policy(url) !== policy('/')) {
-      wrong('_headers', `another Content-Security-Policy for ${url} than for the product page`);
+    if (policy(url) !== withoutScriptAndMedia(rootPolicy)) {
+      wrong('_headers', `${url} does not keep the rule of the product page with only scripts and media closed`);
     }
     if (headersFor(text, url).get('x-robots-tag') !== 'noindex') {
       wrong('_headers', `lets a search find ${url}`);

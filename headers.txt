@@ -7,14 +7,18 @@
 
 /app/
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'none'; font-src 'self'; img-src 'self'; media-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   ! Referrer-Policy
   Referrer-Policy: same-origin
 
 /app/thanks/
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'none'; font-src 'self'; img-src 'self'; media-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Robots-Tag: noindex
 
 /app/again/
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'none'; font-src 'self'; img-src 'self'; media-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Robots-Tag: noindex
 
 /portal/
