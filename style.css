@@ -45,7 +45,7 @@ a:hover { text-decoration-thickness: 2px; }
 .skip { position: absolute; left: 1.25rem; top: -4rem; padding: 0.5rem 0.75rem; background: var(--paper); }
 .skip:focus { top: 0.5rem; z-index: 1; }
 
-.top { display: flex; align-items: center; justify-content: space-between; padding-block: 1.25rem; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-block: 1.25rem; }
 .top a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .top nav { display: flex; gap: 1.75rem; }
 .home img { display: block; }
@@ -133,7 +133,7 @@ pre code { font-size: inherit; }
 .article > p, .article > ul, .article > ol { max-width: var(--text); }
 .article ul, .article ol { padding-left: 1.3em; }
 .article li { margin-bottom: 0.4rem; }
-.article :not(pre) > code { overflow-wrap: anywhere; }
+:not(pre) > code { overflow-wrap: anywhere; }
 /* In a table a name stays in one piece. The table gets wider for it, and scrolls when there is no room. */
 .article table code { overflow-wrap: normal; }
 .article p a { overflow-wrap: break-word; }
