@@ -7,6 +7,7 @@ import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked, type Tokens } from 'marked';
 import { appWords } from './app-words.ts';
+import { frontWords } from './front-words.ts';
 import help from './help.json' with { type: 'json' };
 import pages from './pages.json' with { type: 'json' };
 import { portalRule } from './portal.ts';
@@ -283,11 +284,16 @@ function keepsPromises(url: string, body: string) {
 
 // ---- the front page ----
 
+/** The question about the database, with a name of its own for its buttons. */
+const question = (name: string) => words('words/question.html', { ...frontWords, name });
+
 function frontPage() {
   const body = words('words/front.html', {
+    ...frontWords,
     get: get(),
-    // There are two drawings, for a wide screen and for a phone, and only one is ever displayed.
-    doors: 'A server with a website, a database and an admin page. The website is open to the internet and meant to be. The database is open too, and Senn asks about it. The admin page is closed.',
+    // The drawing and the card are for a wide screen, and the map with the same question in a door is for a phone. Only one of the two is ever displayed.
+    'card-question': question('card'),
+    'door-question': question('door'),
   });
   keepsPromises('/', body);
   write('index.html', frame({

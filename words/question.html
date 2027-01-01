@@ -1,0 +1,10 @@
+<fieldset class="pick">
+<legend>Your database listens on every network. Is that intended?</legend>
+<input class="yes" type="radio" name="{{name}}" id="{{name}}-yes"><label for="{{name}}-yes">Intended</label>
+<input class="no" type="radio" name="{{name}}" id="{{name}}-no"><label for="{{name}}-no">Not intended</label>
+<div class="said" aria-live="polite">
+<p class="s0">{{try}}</p>
+<p class="s1">Good. Senn won't ask again until something about it changes.</p>
+<p class="s2">Then let it listen on 127.0.0.1 only. <a href="/help/postgres/">Here's how</a>.</p>
+</div>
+</fieldset>

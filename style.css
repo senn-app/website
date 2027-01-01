@@ -83,9 +83,33 @@ pre code { font-size: inherit; }
 .hero .lead { max-width: 27em; margin: 1.375rem auto 0; font-size: clamp(1.25rem, 2vw, 1.4375rem); line-height: 1.42; }
 .hero .go { justify-content: center; }
 .hero .small { margin-top: 1.125rem; }
-/* Two drawings of the same: one goes across, the other one is for a phone. */
 .doors { display: block; width: 100%; height: auto; margin-top: 3.25rem; }
-.upright { display: none; }
+
+/* The same for a phone. The lines hang on the boxes, so they meet whatever wraps in there. What they measure is in pixels, and the words are in rem.
+   --globe is the free strip beside the doors with the globe in it. The long line goes down from its middle, and --reach is the way there from the inside of a door. */
+.map { --globe: 46px; --reach: calc(var(--globe) / 2 + 13px); max-width: 30rem; margin-top: 1.25rem; padding-right: var(--globe); }
+.net { display: flex; align-items: center; justify-content: flex-end; gap: 0.625rem; height: var(--globe); margin-right: calc(-1 * var(--globe)); font-weight: 700; }
+.net svg { flex: none; width: var(--globe); height: var(--globe); fill: none; stroke: var(--ink); stroke-width: 2.4; }
+.server { margin: 14px 0 0; padding: 10px; border-radius: 16px; background: var(--plate); list-style: none; }
+.door { position: relative; border: 2px solid var(--ink); border-radius: 11px; background: var(--paper); }
+.door + .door { margin-top: 10px; }
+.sign { display: flex; align-items: center; gap: 0.75rem; min-height: 66px; padding: 0.375rem 0.875rem; }
+.sign svg { flex: none; width: 32px; height: 32px; fill: none; stroke: var(--ink); stroke-width: 2.6; }
+.sign .name { display: block; font-size: 1.25rem; line-height: 1.2; }
+.sign .state, .sign .settled { display: block; color: var(--grey); font-size: 1.0625rem; line-height: 1.3; }
+/* The short line of each door, the long one from the globe down to the database, and the bar of the admin page. */
+.door::after { content: ""; position: absolute; top: 32px; left: 100%; width: var(--reach); height: 3px; background: var(--ink); }
+.website::before { content: ""; position: absolute; top: -27px; bottom: -49px; left: calc(100% + var(--reach) - 3px); width: 3px; background: var(--ink); }
+.admin::after { width: 18px; }
+.admin::before { content: ""; position: absolute; top: 20px; left: calc(100% + 13px); width: 5px; height: 27px; background: var(--ink); }
+.database { background: var(--asks); box-shadow: 0 0 0 1.5px var(--ink); }
+.database .sign .state { color: var(--ink); font-size: 1.125rem; font-weight: 700; }
+.sign .settled { display: none; }
+/* After "Intended" nothing is asked any more. A browser without :has() shows the answer, and the door stays as it was. */
+.database:has(.yes:checked) { background: var(--paper); box-shadow: none; }
+.database:has(.yes:checked) .sign .state { display: none; }
+.database:has(.yes:checked) .sign .settled { display: block; }
+.database:has(.yes:checked) .no + label { background: var(--plate); }
 
 .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.75rem; margin-top: 6.5rem; }
 .front .three h2 { margin-bottom: 0.375rem; font-size: 1.375rem; line-height: 1.2; letter-spacing: normal; }
@@ -102,16 +126,31 @@ pre code { font-size: inherit; }
 .way i { flex: 1; min-width: 10px; height: 2px; background: var(--ink); }
 .way b { padding: 0.3125rem 0.6875rem; border: 1.5px solid var(--ink); border-radius: 7px; white-space: nowrap; }
 .way b:last-child { border-width: 3px; background: var(--asks); }
-.card fieldset { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; min-width: 0; margin: 1.25rem 0 0; padding: 0; border: 0; }
+.card .pick { gap: 0.625rem; margin: 1.25rem 0 0; }
 .card legend { margin: 0 0 1.125rem; padding: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.22; }
-.card input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.card label { display: flex; align-items: center; justify-content: center; min-height: 3.5rem; border-radius: 8px; background: var(--paper); font-weight: 650; cursor: pointer; }
-.card input:checked + label { background: var(--ink); color: var(--paper); }
-.card input:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 2px; }
-.said { grid-column: 1 / -1; min-height: 3.375rem; margin-top: 0.375rem; font-size: 1.125rem; }
-/* The answer to what somebody chose, without a script. */
-.s1, .s2, #yes:checked ~ .said .s0, #no:checked ~ .said .s0 { display: none; }
-#yes:checked ~ .said .s1, #no:checked ~ .said .s2 { display: block; }
+.card label { min-height: 3.5rem; border-radius: 8px; }
+.card .said { min-height: 3.375rem; margin-top: 0.375rem; font-size: 1.125rem; }
+
+/* The question, in the card and in the door */
+.pick { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-width: 0; margin: 0; padding: 0; border: 0; }
+.pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pick label { display: flex; align-items: center; justify-content: center; background: var(--paper); font-weight: 650; cursor: pointer; }
+.pick input:checked + label { background: var(--ink); color: var(--paper); }
+.pick input:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 2px; }
+.said { grid-column: 1 / -1; }
+.map .pick { gap: 8px; padding: 0 0.75rem 0.75rem; }
+.map label { min-height: 3.125rem; border-radius: 9px; font-size: 1.0625rem; text-align: center; }
+.map .said { font-size: 1.0625rem; line-height: 1.4; }
+.map .said p { padding: 0.25rem 0.125rem 0; }
+/* The answer to what somebody chose, without a script. In the map, the line to try it stands below the doors. */
+.s1, .s2, .map .s0, .yes:checked ~ .said .s0, .no:checked ~ .said .s0 { display: none; }
+.yes:checked ~ .said .s1, .no:checked ~ .said .s2 { display: block; }
+
+/* For somebody who listens. */
+.unseen, .map legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* What stands there twice. Only one of the two is displayed, so nobody hears or reaches the other one. */
+.on-phone { display: none; }
 
 .get { margin-top: 6.5rem; }
 .get p { max-width: 34em; }
@@ -237,20 +276,47 @@ td:first-child { min-width: 9rem; }
     .decide { grid-template-columns: 1fr; gap: 2rem; margin-top: 5rem; }
 }
 
+/* The front page on a phone. For the others, only the way to the footer is shorter. */
 @media (max-width: 47.5rem) {
-    .hero { padding-top: 1.75rem; text-align: left; }
-    .hero .lead { margin-inline: 0; }
-    .hero .go { justify-content: flex-start; }
-    .across { display: none; }
-    .upright { display: block; max-width: 26rem; margin-top: 2.5rem; }
-    .three { grid-template-columns: 1fr; gap: 1.875rem; margin-top: 4.5rem; }
-    .get, .bottom { margin-top: 4.5rem; }
-    .card { padding: 1.125rem; }
-    .way { padding: 0.75rem; font-size: 0.9375rem; }
-    .way b { padding: 0.3125rem 0.5rem; }
+    .bottom { margin-top: 4.5rem; }
+    .wide .bottom { margin-top: 3rem; }
+    .on-phone { display: block; }
+    .on-wide { display: none; }
+    .front { font-size: 1.125rem; }
+    .front h1 { max-width: 30rem; font-size: clamp(1.75rem, 9vw, 2.5rem); line-height: 1.08; }
+    .front h2, .front .decide h2 { font-size: 1.875rem; line-height: 1.15; }
+    .front .small { font-size: 1rem; }
+    .hero { padding-top: 1rem; text-align: left; }
+    .hero .lead { margin: 0.75rem 0 0; font-size: 1.1875rem; }
+    .hero .small { margin-top: 0.625rem; }
+    .go, .hero .go { flex-direction: column; align-items: stretch; gap: 0.25rem; max-width: 30rem; margin-top: 1.25rem; }
+    .go a { justify-content: center; min-height: 3rem; padding-block: 0.5rem; text-align: center; }
+    .go .b { min-height: 3.5rem; border-radius: 10px; }
+    .three { display: block; margin-top: 3rem; border-top: 1px solid var(--line); }
+    .three div { padding-block: 1.125rem; border-bottom: 1px solid var(--line); }
+    .front .three h2 { margin-bottom: 0.125rem; font-size: 1.25rem; line-height: 1.3; }
+    .decide { display: block; margin-top: 3.5rem; }
+    .front .decide h2 ~ p { margin-top: 0.75rem; }
+    .get { margin-top: 3.5rem; }
+    .get h2 + p { margin-top: 0.5rem; }
+    .front .get .small { margin-top: 1rem; }
 }
 
+/* The first line of the heading takes what fits. On a wider screen that would leave one word alone. */
+@media (max-width: 30rem) { .front h1 { text-wrap: wrap; } }
+
 @media (max-width: 40rem) {
+    .top { padding-block: 0.5625rem; font-size: 1.125rem; }
+    .top nav { gap: 1.5rem; }
+    .home img { width: auto; height: 34px; }
+    /* Three lines: the address, the pages, and the security problem. The two empty boxes begin a new line. */
+    .bottom { gap: 0 1.5rem; margin-top: 3rem; padding-bottom: 2rem; }
+    .bottom a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-block: 0; }
+    .bottom::before, .bottom::after { content: ""; flex-basis: 100%; }
+    .bottom .mail { order: -2; }
+    .bottom::before { order: -1; }
+    .bottom::after { order: 1; }
+    .bottom a:last-child { order: 2; }
     .product > h1 { margin-top: 1.25rem; }
     .command { font-size: 0.9375rem; }
     /* Three columns need more room than a phone has. The table moves sideways, and the third one shows its edge. */
@@ -265,13 +331,12 @@ td:first-child { min-width: 9rem; }
     .article:not(.look) pre.command button { margin-top: 0.25rem; }
 }
 
-/* On a narrow phone, the way from anywhere to postgres still fits into its box. */
-@media (max-width: 24rem) {
-    .way { padding-inline: 0.5rem; font-size: 0.8125rem; }
-    .way span { margin-right: 0.375rem; }
-    .way i { min-width: 6px; }
-    .way b { padding-inline: 0.375rem; }
-    .card label { font-size: 1.0625rem; }
+/* On a narrow phone, the words in the doors keep their room. */
+@media (max-width: 23.375rem) { .map label { font-size: 1rem; } }
+@media (max-width: 21.5rem) {
+    .map { --globe: 38px; }
+    .sign svg { display: none; }
+    .map .pick { grid-template-columns: 3fr 4fr; gap: 6px; padding: 0 0.5rem 0.5rem; }
 }
 
 @media print { .top nav, .pages, .command button { display: none; } }

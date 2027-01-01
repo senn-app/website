@@ -34,7 +34,7 @@ Help pages are Markdown files in `help/` starting with a `#` heading, listed in 
 
 ## Change the front page
 
-The text of the front page is in [`words/front.html`](words/front.html). When [`release.json`](release.json) names a version, the page shows the one line that installs Senn. The other pages with words of their own:
+The text of the front page is in [`words/front.html`](words/front.html). It has the doors twice, as a drawing for a wide screen and as a map for a phone. The words that stand in both are in [`front-words.ts`](front-words.ts), and the question is in [`words/question.html`](words/question.html). When [`release.json`](release.json) names a version, the page shows the one line that installs Senn. The other pages with words of their own:
 
 - `/install/`: [`words/install.html`](words/install.html). The commands come from [`build.ts`](build.ts) and must match `README.md` in `senn-app/senn`.
 - `/ai/`: [`words/ai.html`](words/ai.html).

@@ -259,6 +259,36 @@ if (!front.includes("It doesn't fix anything yet")) {
   wrong('index.html', `does not say "It doesn't fix anything yet"`);
 }
 
+// The front page has the doors twice: a drawing and a card for a wide screen, and a map for a phone. Both say and ask the same.
+const [oneQuestion = '', otherQuestion = '', ...moreQuestions] = [...front.matchAll(/<fieldset class="pick">.*?<\/fieldset>/gs)].map(([question]) => question);
+const buttonName = (question: string) => question.match(/ name="([^"]+)"/)?.[1] ?? '';
+const withoutName = (question: string) => question.replaceAll(`"${buttonName(question)}`, '"');
+if (!otherQuestion || moreQuestions.length) {
+  wrong('index.html', 'must have the question twice: in the card, and in the door of the database');
+} else if (withoutName(oneQuestion) !== withoutName(otherQuestion)) {
+  wrong('index.html', 'the question in the card and the one in the door do not say the same');
+} else if (buttonName(oneQuestion) === buttonName(otherQuestion)) {
+  wrong('index.html', 'the two questions share the name of their buttons, and an answer to one would change the other');
+}
+const drawing = front.match(/<svg class="doors on-wide".*?<\/svg>/s)?.[0] ?? '';
+const map = front.match(/<div class="map on-phone">.*?<\/ul>/s)?.[0] ?? '';
+const withClass = (html: string, name: string) => [...html.matchAll(new RegExp(` class="${name}">([^<]+)<`, 'g'))].map(([, text]) => text).join(', ');
+if (withClass(drawing, 'name').split(', ').length !== 3) {
+  wrong('index.html', `the drawing names ${withClass(drawing, 'name') || 'no doors'}, and not three`);
+}
+for (const name of ['name', 'state']) {
+  if (withClass(drawing, name) !== withClass(map, name)) {
+    wrong('index.html', `the doors of the drawing say "${withClass(drawing, name)}", and those of the map for a phone "${withClass(map, name)}"`);
+  }
+}
+const label = drawing.match(/ aria-label="([^"]+)"/)?.[1];
+if (!label || !map.includes(`<p class="unseen">${label}</p>`)) {
+  wrong('index.html', 'the map for a phone has not the description of the drawing');
+}
+if ([...front.matchAll(/<svg\b[^>]*>/g)].some(([tag]) => !drawing.startsWith(tag) && !tag.includes('aria-hidden="true"'))) {
+  wrong('index.html', 'has a second drawing, and a phone has the map');
+}
+
 // The three pages of the app: the form works without JavaScript, and the two pages after it stay out of search.
 const app = pages.get('app/index.html');
 if (app === undefined) {
