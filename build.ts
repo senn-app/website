@@ -162,7 +162,7 @@ ${command(`git clone ${settings.repository}
 cd senn
 dotnet publish src/Checkup -c Release -r linux-x64 -o bin
 install -D -m 755 bin/senn ~/.local/bin/senn`)}
-<p>If your server can't find <code>senn</code> after that, sign out and in again.</p>`;
+<p>As root, use <code>/usr/local/bin/senn</code> in the last line instead. With your own account, sign out and in again if your server can't find <code>senn</code>.</p>`;
   }
 
   if (!/^\d+\.\d+\.\d+$/.test(release.version)) {
