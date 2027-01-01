@@ -134,7 +134,7 @@ pre code { font-size: inherit; }
 /* The question, in the card and in the door */
 .pick { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-width: 0; margin: 0; padding: 0; border: 0; }
 .pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.pick label { display: flex; align-items: center; justify-content: center; background: var(--paper); font-weight: 650; cursor: pointer; }
+.pick label { display: flex; align-items: center; justify-content: center; background: var(--paper); font-weight: 650; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pick input:checked + label { background: var(--ink); color: var(--paper); }
 .pick input:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 2px; }
 .said { grid-column: 1 / -1; }
@@ -276,10 +276,19 @@ td:first-child { min-width: 9rem; }
     .decide { grid-template-columns: 1fr; gap: 2rem; margin-top: 5rem; }
 }
 
-/* The front page on a phone. For the others, only the way to the footer is shorter. */
+/* The header and the footer of every page, and the front page, on a phone. */
 @media (max-width: 47.5rem) {
-    .bottom { margin-top: 4.5rem; }
-    .wide .bottom { margin-top: 3rem; }
+    .top { padding-block: 0.5625rem; font-size: 1.125rem; }
+    .top nav { gap: 1.5rem; }
+    .home img { width: auto; height: 34px; }
+    /* Three lines: the address, the pages, and the security problem. The two empty boxes begin a new line. */
+    .bottom { gap: 0 1.5rem; margin-top: 3rem; padding-bottom: 2rem; }
+    .bottom a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-block: 0; }
+    .bottom::before, .bottom::after { content: ""; flex-basis: 100%; }
+    .bottom .mail { order: -2; }
+    .bottom::before { order: -1; }
+    .bottom::after { order: 1; }
+    .bottom a:last-child { order: 2; }
     .on-phone { display: block; }
     .on-wide { display: none; }
     .front { font-size: 1.125rem; }
@@ -306,17 +315,6 @@ td:first-child { min-width: 9rem; }
 @media (max-width: 30rem) { .front h1 { text-wrap: wrap; } }
 
 @media (max-width: 40rem) {
-    .top { padding-block: 0.5625rem; font-size: 1.125rem; }
-    .top nav { gap: 1.5rem; }
-    .home img { width: auto; height: 34px; }
-    /* Three lines: the address, the pages, and the security problem. The two empty boxes begin a new line. */
-    .bottom { gap: 0 1.5rem; margin-top: 3rem; padding-bottom: 2rem; }
-    .bottom a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-block: 0; }
-    .bottom::before, .bottom::after { content: ""; flex-basis: 100%; }
-    .bottom .mail { order: -2; }
-    .bottom::before { order: -1; }
-    .bottom::after { order: 1; }
-    .bottom a:last-child { order: 2; }
     .product > h1 { margin-top: 1.25rem; }
     .command { font-size: 0.9375rem; }
     /* Three columns need more room than a phone has. The table moves sideways, and the third one shows its edge. */
