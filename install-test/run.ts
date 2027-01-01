@@ -60,13 +60,15 @@ async function tryOne(one: Case) {
     TARGET: target,
     ...one.env,
   };
+  // SIGQUIT makes a core dump of each program that it ends. Where the system hands dumps to a program of its own, as at
+  // GitHub, 500 stops take many minutes. A limit of 0 does not turn that off, a limit of 1 does (kernel, fs/coredump.c).
   const { stdout } = await run('docker', [
-    'run', '--rm', '--init', '--network', 'none', '--memory', '512m', '--tmpfs', '/out:mode=0755',
+    'run', '--rm', '--init', '--network', 'none', '--memory', '512m', '--ulimit', 'core=1', '--tmpfs', '/out:mode=0755',
     ...['github.com', 'release-assets.githubusercontent.com', 'getsenn.dev'].flatMap(host => ['--add-host', `${host}:127.0.0.1`]),
     '--volume', `${test}:/test:ro`, '--volume', `${script}:/install.sh:ro`, '--volume', `${realpathSync(process.execPath)}:/node:ro`,
     ...Object.entries(variables).flatMap(([name, value]) => ['--env', `${name}=${value}`]),
     ...one.docker ?? [], image(one.system ?? 'ubuntu:24.04'), 'sh', '/test/inside.sh',
-  ], { timeout: 150_000, maxBuffer: 50_000_000 });
+  ], { timeout: 300_000, maxBuffer: 50_000_000 });
   const [, said = '', code = '', different = '', there = '', after = ''] = stdout.match(/^(.*)=== code\n(.*)\n=== different\n(.*)=== there\n(.*)=== after\n(.*)$/s) ?? [];
   const problems: string[] = [];
   const same = (what: string, is: string, wanted: string) => {
