@@ -1,4 +1,4 @@
-// Makes ../logo/share.png, the picture for chats: the logo and the heading, nothing else. How to run it is in ../README.md.
+// Makes ../logo/share.png, the picture for chats: the logo and a line of words, nothing else. How to run it is in ../README.md.
 // The letters become shapes, so it looks the same on every machine.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -18,7 +18,7 @@ const file = join(here, 'node_modules/@fontsource/atkinson-hyperlegible-next/fil
 const font = opentype.parse(Uint8Array.from(await wawoff2.decompress(readFileSync(file))).buffer);
 const logo = readFileSync(join(here, '../logo/logo.svg'), 'utf8').replace('<svg ', `<svg x="${margin}" y="${margin - 8}" height="${logoHeight}" width="${width}" preserveAspectRatio="xMinYMin" `);
 
-// As on the page: bold, 1.1 between the lines, and the letters a little closer together.
+// Bold, 1.1 between the lines, and the letters a little closer together.
 const words = lines.map((line, i) => {
   const down = height - margin - (lines.length - 1 - i) * size * 1.1;
   const path = font.getPath(line, margin, down, size, { kerning: true, letterSpacing: -0.02 });

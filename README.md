@@ -1,6 +1,6 @@
 # getsenn.dev
 
-The website of [Senn](https://github.com/senn-app/senn): one product page, the docs, and [an example of the portal](#the-example-of-the-portal). Plain files, nothing loaded from another host.
+The website of [Senn](https://github.com/senn-app/senn): the front page, a few short pages, the docs, and [an example of the portal](#the-example-of-the-portal). Plain files, nothing loaded from another host.
 
 The licences and trademarks are at <https://getsenn.dev/legal/>, with the words in [`legal.md`](legal.md).
 
@@ -34,7 +34,15 @@ Help pages are Markdown files in `help/` starting with a `#` heading, listed in 
 
 ## Change the front page
 
-The text of the front page is in [`product.html`](product.html). The example note on that page is in [`example-note.md`](example-note.md), and `npm run check` compares each line of it with the program. The commands under "Install" come from [`build.ts`](build.ts) and must match `README.md` in `senn-app/senn`. To send a change, run the build and check commands above and open a pull request.
+The text of the front page is in [`words/front.html`](words/front.html). When [`release.json`](release.json) names a version, the page shows the one line that installs Senn. The other pages with words of their own:
+
+- `/install/`: [`words/install.html`](words/install.html). The commands come from [`build.ts`](build.ts) and must match `README.md` in `senn-app/senn`.
+- `/ai/`: [`words/ai.html`](words/ai.html).
+- `/privacy/`: [`words/privacy.html`](words/privacy.html), about this website.
+- `/legal/`: [`legal.md`](legal.md).
+- `/docs/first-look/`: [`words/first-look.html`](words/first-look.html), with the film, the sketches and the example note. The note is in [`example-note.md`](example-note.md), and `npm run check` compares each line of it with the program.
+
+Some sentences on these pages stand for sentences in the docs of the program. The pairs are in `build.ts`, under "promises", and the build stops when one side changes. To send a change, run the build and check commands above and open a pull request.
 
 The sketches are in [`sketches/`](sketches), drawn on [excalidraw.com](https://excalidraw.com). After a change to one, or to `logo/favicon.svg`, make the pictures again:
 
@@ -44,7 +52,7 @@ npm ci --ignore-scripts
 npm run draw
 ```
 
-After a change to `logo/logo.svg` or to the heading of the page, run `npm run share` there. The heading stands in `sketches/share.ts` a second time.
+After a change to `logo/logo.svg`, run `npm run share` there. The words on the picture for chats stand in `sketches/share.ts`.
 
 ## The example of the portal
 

@@ -13,7 +13,7 @@
 }
 
 /* The colours of the logo and the sketches. The logo's own grey (#8E9698) is too light for text, so the grey here is darker.
-   The turquoise (#7CCFC8) is only in the logo and the sketches: it means "Senn", or "today". It is never decoration, and never the colour of text. */
+   The turquoise (#7CCFC8) is in the logo and the sketches, where it means "Senn", or "today", and on the front page, where it marks what Senn asks about. It is never decoration, and never the colour of text. */
 :root {
     --ink: #17191A;
     --grey: #5B6265;
@@ -21,6 +21,7 @@
     --paper: #FFFFFF;
     --plate: #F4F5F5;
     --line: #D9DCDD;
+    --asks: #7CCFC8;
     --text: 37rem;
     color-scheme: light;
 }
@@ -41,6 +42,7 @@ a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 .top, main, .bottom, .made-up { width: min(60rem, 100% - 2.5rem); margin-inline: auto; }
+.wide .top, .wide main, .wide .bottom, .wide .made-up { width: min(65rem, 100% - 2.5rem); }
 
 .skip { position: absolute; left: 1.25rem; top: -4rem; padding: 0.5rem 0.75rem; background: var(--paper); }
 .skip:focus { top: 0.5rem; z-index: 1; }
@@ -67,30 +69,78 @@ pre {
 }
 pre code { font-size: inherit; }
 
-/* The product page */
-.product > h1 { margin: 2.5rem 0 1.75rem; }
-.product p, .product ul { max-width: var(--text); }
-.product pre { max-width: 49rem; }
-.product section { margin-top: 4.5rem; }
-.product h2 { margin: 0 0 0.75rem; }
-.product ul { padding-left: 1.2em; }
-.product summary { padding-block: 0.6rem; cursor: pointer; }
-.product .last { margin-top: 4.5rem; }
+/* The front page */
+.front { line-height: 1.5; }
+.front p { margin: 0; }
+.front h1 { margin: 0; font-size: clamp(2.375rem, 5.6vw, 4.125rem); font-weight: 750; line-height: 1.04; letter-spacing: -0.03em; }
+.front h2 { margin: 0; font-size: clamp(1.75rem, 3.6vw, 2.5rem); line-height: 1.12; letter-spacing: -0.02em; }
+.front .small { color: var(--grey); font-size: 1.0625rem; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.875rem 1.25rem; margin-top: 1.875rem; }
+.go a { display: inline-flex; align-items: center; min-height: 3.25rem; }
+.go .b { padding-inline: 1.5rem; border-radius: 8px; background: var(--ink); color: var(--paper); font-weight: 650; text-decoration: none; }
 
-.sheet { margin: 2.25rem 0 0; }
+.hero { padding-top: 3.5rem; text-align: center; }
+.hero .lead { max-width: 27em; margin: 1.375rem auto 0; font-size: clamp(1.25rem, 2vw, 1.4375rem); line-height: 1.42; }
+.hero .go { justify-content: center; }
+.hero .small { margin-top: 1.125rem; }
+/* Two drawings of the same: one goes across, the other one is for a phone. */
+.doors { display: block; width: 100%; height: auto; margin-top: 3.25rem; }
+.upright { display: none; }
+
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.75rem; margin-top: 6.5rem; }
+.front .three h2 { margin-bottom: 0.375rem; font-size: 1.375rem; line-height: 1.2; letter-spacing: normal; }
+.three p { color: #3D4346; }
+
+.decide { display: grid; grid-template-columns: 1fr 1.05fr; align-items: center; gap: 3.5rem; margin-top: 7rem; }
+.decide > * { min-width: 0; }
+.front .decide h2 { font-size: clamp(2.125rem, 4.4vw, 3.25rem); }
+.front .decide h2 ~ p { max-width: 25em; margin-top: 1rem; }
+
+.card { padding: 1.375rem; border-radius: 14px; background: var(--asks); }
+.way { display: flex; align-items: center; padding: 1rem; border-radius: 8px; background: var(--paper); font-size: 1.0625rem; }
+.way span { margin-right: 0.5rem; }
+.way i { flex: 1; min-width: 10px; height: 2px; background: var(--ink); }
+.way b { padding: 0.3125rem 0.6875rem; border: 1.5px solid var(--ink); border-radius: 7px; white-space: nowrap; }
+.way b:last-child { border-width: 3px; background: var(--asks); }
+.card fieldset { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; min-width: 0; margin: 1.25rem 0 0; padding: 0; border: 0; }
+.card legend { margin: 0 0 1.125rem; padding: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.22; }
+.card input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.card label { display: flex; align-items: center; justify-content: center; min-height: 3.5rem; border-radius: 8px; background: var(--paper); font-weight: 650; cursor: pointer; }
+.card input:checked + label { background: var(--ink); color: var(--paper); }
+.card input:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 2px; }
+.said { grid-column: 1 / -1; min-height: 3.375rem; margin-top: 0.375rem; font-size: 1.125rem; }
+/* The answer to what somebody chose, without a script. */
+.s1, .s2, #yes:checked ~ .said .s0, #no:checked ~ .said .s0 { display: none; }
+#yes:checked ~ .said .s1, #no:checked ~ .said .s2 { display: block; }
+
+.get { margin-top: 6.5rem; }
+.get p { max-width: 34em; }
+.get h2 + p { margin-top: 0.75rem; }
+.get .command { max-width: 49rem; margin: 1.25rem 0 0; }
+.front .get .small { max-width: 38em; margin-top: 1.625rem; }
+
+/* The pages with one heading and a few words */
+.product > h1 { margin: 2.5rem 0 1.75rem; }
+.product p { max-width: var(--text); }
+.product pre { max-width: 49rem; }
+.product summary { padding-block: 0.6rem; cursor: pointer; }
+
+/* The first look, a page in the docs */
+.look .sheet { margin: 1.5rem 0; }
+.look h1 + .sheet { margin-top: 0; }
+.look .last { margin-top: 2.75rem; }
+
 .sheet img, .sheet video { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--sheet); }
 .sheet figcaption { margin-top: 0.75rem; color: var(--grey); }
 .sheet figcaption p { margin-bottom: 0.5rem; }
 .sheet figcaption p:last-child { margin-bottom: 0; }
 
 .note { max-width: 49rem; padding: 1rem 1.125rem 1.125rem; border-radius: 6px; background: var(--plate); font-size: 1rem; line-height: 1.5; }
-.product .note p { max-width: none; margin: 0; }
-.product .note .title { margin-top: 0.75rem; font-weight: 700; }
-.product .note .title:first-child { margin-top: 0; }
-.product .note .finding { margin-top: 0.5rem; }
+.note p { margin: 0; }
+.note .title { margin-top: 0.75rem; font-weight: 700; }
+.note .title:first-child { margin-top: 0; }
+.note .finding { margin-top: 0.5rem; }
 .note code { overflow-wrap: anywhere; }
-.product .after { margin: 1.25rem 0 0; }
-.product .after + p { margin: 1rem 0 0; }
 .flag { white-space: nowrap; }
 .command { position: relative; padding-right: 5.5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .command button {
@@ -140,8 +190,9 @@ pre code { font-size: inherit; }
 @media (min-width: 40.01rem) { .article table:has(th:nth-child(3)) td:nth-child(2) code:not(:only-child) { overflow-wrap: anywhere; } }
 .article p a { overflow-wrap: break-word; }
 .article pre { overflow-x: auto; font-size: 0.9375rem; }
-.article pre.command { overflow-x: visible; white-space: pre; }
-.article pre.command code { display: block; overflow-x: auto; }
+.article pre.command { overflow-x: visible; }
+.article:not(.look) pre.command { white-space: pre; }
+.article:not(.look) pre.command code { display: block; overflow-x: auto; }
 .scroll { margin-bottom: 1.5rem; overflow-x: auto; }
 /* A sketch moves sideways on a phone, like a table. Any smaller, nobody could read the letters in it. */
 .article p:has(> .scroll) { max-width: none; }
@@ -162,9 +213,7 @@ td:first-child { min-width: 9rem; }
     }
 }
 
-.product .privacy { margin-top: 3rem; color: var(--grey); font-size: 1rem; }
-
-/* The app page */
+/* The app page, and the other short ones */
 .app h1 { margin: 1.5rem 0 1.25rem; font-size: 2.25rem; }
 .app form { max-width: 30rem; margin: 2rem 0 0; }
 .app form label { display: block; margin: 0 0 0.35rem; padding: 0; font-weight: 700; }
@@ -173,10 +222,9 @@ td:first-child { min-width: 9rem; }
 .app button.send { width: 100%; padding: 1.05rem; border: 0; border-radius: 6px; background: var(--ink); color: var(--paper); font: 700 1.1875rem/1 "Atkinson Hyperlegible Next", sans-serif; cursor: pointer; }
 .app form .small { margin: 1rem 0 0; color: var(--grey); font-size: 1.0625rem; line-height: 1.45; }
 
-.bottom { margin-top: 5rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid var(--line); }
-.bottom p { margin: 0; }
-.bottom a { display: inline-block; padding-block: 0.35rem; }
-.bottom .links a { margin-right: 1.5rem; }
+.bottom { display: flex; flex-wrap: wrap; gap: 0 1.625rem; margin-top: 6.5rem; padding-block: 1.25rem 2.5rem; border-top: 1px solid var(--line); font-size: 1.0625rem; }
+.bottom a { padding-block: 0.35rem; }
+.bottom .mail { margin-right: auto; }
 
 .made-up { padding: 0.75rem 1rem; background: var(--ink); color: var(--paper); }
 
@@ -185,9 +233,25 @@ td:first-child { min-width: 9rem; }
     .pages { margin-bottom: 1.5rem; }
 }
 
+@media (max-width: 53.75rem) {
+    .decide { grid-template-columns: 1fr; gap: 2rem; margin-top: 5rem; }
+}
+
+@media (max-width: 47.5rem) {
+    .hero { padding-top: 1.75rem; text-align: left; }
+    .hero .lead { margin-inline: 0; }
+    .hero .go { justify-content: flex-start; }
+    .across { display: none; }
+    .upright { display: block; max-width: 26rem; margin-top: 2.5rem; }
+    .three { grid-template-columns: 1fr; gap: 1.875rem; margin-top: 4.5rem; }
+    .get, .bottom { margin-top: 4.5rem; }
+    .card { padding: 1.125rem; }
+    .way { padding: 0.75rem; font-size: 0.9375rem; }
+    .way b { padding: 0.3125rem 0.5rem; }
+}
+
 @media (max-width: 40rem) {
     .product > h1 { margin-top: 1.25rem; }
-    .product section, .product .last { margin-top: 3.5rem; }
     .command { font-size: 0.9375rem; }
     /* Three columns need more room than a phone has. The table moves sideways, and the third one shows its edge. */
     table:has(th:nth-child(3)) { min-width: 32rem; }
@@ -197,8 +261,17 @@ td:first-child { min-width: 9rem; }
     /* flow-root: the box grows with the button when the last line leaves no room beside it. */
     .command { display: flow-root; padding: 0.5rem 1rem 1rem; }
     .command button { position: static; display: block; float: right; margin: 0 -0.5rem 0 0.5rem; }
-    .article pre.command { padding: 1rem 1rem 0.5rem; }
-    .article pre.command button { margin-top: 0.25rem; }
+    .article:not(.look) pre.command { padding: 1rem 1rem 0.5rem; }
+    .article:not(.look) pre.command button { margin-top: 0.25rem; }
+}
+
+/* On a narrow phone, the way from anywhere to postgres still fits into its box. */
+@media (max-width: 24rem) {
+    .way { padding-inline: 0.5rem; font-size: 0.8125rem; }
+    .way span { margin-right: 0.375rem; }
+    .way i { min-width: 6px; }
+    .way b { padding-inline: 0.375rem; }
+    .card label { font-size: 1.0625rem; }
 }
 
 @media print { .top nav, .pages, .command button { display: none; } }

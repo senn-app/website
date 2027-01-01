@@ -9,6 +9,8 @@ import { headersFor } from './headers.ts';
 import help from './help.json' with { type: 'json' };
 import { portalRule } from './portal.ts';
 import portalFrom from './portal/from.json' with { type: 'json' };
+import realRelease from './release.json' with { type: 'json' };
+import madeUpRelease from './release.made-up.json' with { type: 'json' };
 import settings from './settings.json' with { type: 'json' };
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -139,8 +141,29 @@ if (!refuses || refuses !== promised) {
   wrong(installFile, `takes glibc from 2.${refuses ?? '?'} on, and the program promises 2.${promised ?? '?'} in .github/scripts/glibc.sh`);
 }
 
+/** A page that has to be there. Without it, nothing below could be checked. */
+function need(file: string) {
+  const html = pages.get(file);
+  if (html === undefined) {
+    throw new Error(`No ${file} in ${root}`);
+  }
+  return html;
+}
+
+const front = need('index.html');
+const madeUp = front.includes('<p class="made-up">');
+const { version } = madeUp ? madeUpRelease : realRelease;
+
+// The pages that are neither docs of the program nor help, beside the front page and the app. None of them may get lost.
+const own = ['/install/', '/ai/', '/privacy/', '/legal/', '/docs/first-look/'];
+for (const url of own) {
+  if (!files.includes(at(url))) {
+    wrong(at(url), 'is not there');
+  }
+}
+
 // The preview has no headers. It never goes online.
-if (!pages.get('index.html')?.includes('<p class="made-up">')) {
+if (!madeUp) {
   const text = readFileSync(join(root, '_headers'), 'utf8');
   for (const line of text.split('\n').filter(l => l.length > 2000)) {
     wrong('_headers', `a line has ${line.length} characters, and Cloudflare takes 2,000: ${line.slice(0, 40)}`);
@@ -200,8 +223,10 @@ if (!pages.get('index.html')?.includes('<p class="made-up">')) {
   if (sitemap.includes('/app/thanks') || sitemap.includes('/app/again')) {
     wrong('sitemap.xml', 'names a page of the app that is noindex');
   }
-  if (!sitemap.includes(`<loc>${settings.site}/legal/</loc>`)) {
-    wrong('sitemap.xml', 'does not name /legal/');
+  for (const url of own) {
+    if (!sitemap.includes(`<loc>${settings.site}${url}</loc>`)) {
+      wrong('sitemap.xml', `does not name ${url}`);
+    }
   }
   for (const entry of help) {
     if (!sitemap.includes(`<loc>${settings.site}${entry.url}</loc>`)) {
@@ -210,15 +235,28 @@ if (!pages.get('index.html')?.includes('<p class="made-up">')) {
   }
 }
 
-const front = pages.get('index.html');
-if (front === undefined) {
-  throw new Error(`No index.html in ${root}`);
+for (const file of ['index.html', ...own.map(at)]) {
+  const html = pages.get(file) ?? '';
+  if (/[—!]/.test(html.replace(/<!DOCTYPE/, '')) || /\p{Extended_Pictographic}/u.test(html)) {
+    wrong(file, 'has an em dash, an exclamation mark or an emoji');
+  }
 }
-if (/[—!]/.test(front.replace(/<!DOCTYPE/, '')) || /\p{Extended_Pictographic}/u.test(front)) {
-  wrong('index.html', 'has an em dash, an exclamation mark or an emoji');
+const privacyFile = at('/privacy/');
+if (!pages.get(privacyFile)?.includes(appWords.privacyLine)) {
+  wrong(privacyFile, 'does not say what happens to an email from getsenn.dev/app');
 }
-if (!front.includes(`for up to 31 days. ${appWords.privacyLine}`)) {
-  wrong('index.html', 'does not say in the privacy line what happens to an email from getsenn.dev/app');
+if (!pages.get(privacyFile)?.includes("for up to 31 days. That goes for Senn's weekly question too.")) {
+  wrong(privacyFile, "does not say right after the 31 days that they go for Senn's weekly question too");
+}
+
+// The button at the top of the page leads to #install, and /#install and /#privacy are old addresses of ours.
+for (const id of ['install', 'privacy']) {
+  if (!front.includes(` id="${id}"`)) {
+    wrong('index.html', `has no id="${id}", and there are links to /#${id}`);
+  }
+}
+if (!front.includes("It doesn't fix anything yet")) {
+  wrong('index.html', `does not say "It doesn't fix anything yet"`);
 }
 
 // The three pages of the app: the form works without JavaScript, and the two pages after it stay out of search.
@@ -226,7 +264,7 @@ const app = pages.get('app/index.html');
 if (app === undefined) {
   wrong('app/index.html', 'is not there');
 } else {
-  for (const part of ['action="/app/send"', 'method="post"', 'type="email"', 'required', 'autocomplete="email"', 'maxlength="254"', 'aria-describedby="email-hint"', 'id="email-hint"', 'for="email"', 'id="email"', 'name="website"', 'autocomplete="off"', 'name="email"', 'type="submit"', 'href="/#privacy"']) {
+  for (const part of ['action="/app/send"', 'method="post"', 'type="email"', 'required', 'autocomplete="email"', 'maxlength="254"', 'aria-describedby="email-hint"', 'id="email-hint"', 'for="email"', 'id="email"', 'name="website"', 'autocomplete="off"', 'name="email"', 'type="submit"', `<a href="/privacy/">${appWords.privacy}</a></p>`]) {
     if (!app.includes(part)) {
       wrong('app/index.html', `has no ${part}`);
     }
@@ -262,11 +300,9 @@ if (!again?.includes(againText)) {
   wrong('app/again/index.html', 'does not say how to try again or write');
 }
 
-// The legal page is there, and it names the Python logo while the film is on the site.
-const legal = pages.get('legal/index.html');
-if (legal === undefined) {
-  wrong('legal/index.html', 'is not there');
-} else if (front.includes('/film/') && !legal.includes('The Python logo in the film is a trademark of the Python Software Foundation.')) {
+// The legal page names the Python logo while any page shows the film.
+const filmIsOn = [...pages].some(([file, html]) => file !== portalFile && html.includes('/film/'));
+if (filmIsOn && !pages.get('legal/index.html')?.includes('The Python logo in the film is a trademark of the Python Software Foundation.')) {
   wrong('legal/index.html', 'does not say that the Python logo in the film is a trademark of the Python Software Foundation while the film is on the site');
 }
 
@@ -284,30 +320,34 @@ if (!files.includes(fontLicenseFile)) {
   }
 }
 
-// Every page has the same footer, with the app link, the legal link and the address above the security line.
+// Every page has the whole footer. On the front page, the link to the privacy page is also the place /#privacy.
+const footer = (file: string) => `<footer class="bottom">
+<a class="mail" href="mailto:hello@getsenn.dev">hello@getsenn.dev</a>
+<a href="/app/">App</a>
+<a href="/docs/">Docs</a>
+<a${file === 'index.html' ? ' id="privacy"' : ''} href="/privacy/">Privacy</a>
+<a href="/legal/">Legal</a>
+<a href="${settings.repository}/blob/${settings.branch}/SECURITY.md">Found a security problem?</a>
+</footer>`;
 for (const [file, html] of pages) {
-  if (file === portalFile) {
-    continue;
-  }
-  if (!html.includes('<a href="/docs/">Docs</a> <a href="/app/">App</a> <a href="/#privacy">Privacy</a> <a href="/legal/">Legal</a>')) {
-    wrong(file, 'does not have App between Docs and Privacy and Legal after Privacy in the footer');
-  }
-  if (!html.includes('Write to me: <a href="mailto:hello@getsenn.dev">hello@getsenn.dev</a>')) {
-    wrong(file, 'has no "Write to me" line in the footer');
-  }
-  if (html.indexOf('Write to me:') > html.indexOf('Found a security problem?')) {
-    wrong(file, 'puts the "Write to me" line below the security line');
+  if (file !== portalFile && !html.includes(footer(file))) {
+    wrong(file, 'does not have the whole footer: hello@getsenn.dev, App, Docs, Privacy, Legal and "Found a security problem?"');
   }
 }
 
-// All a first visit can load, not packed, with both sizes of each sketch. A film with preload="none" waits for a click, so only its poster counts.
-const lazy = new Set([...front.matchAll(/<video\b([^>]*)>([\s\S]*?)<\/video>/g)]
-  .filter(([, attributes = '']) => /\bpreload="none"/.test(attributes))
-  .flatMap(([, attributes = '', inner = '']) => [...`${attributes} ${inner}`.matchAll(/\s(?:src|href)="(\/[^"#]+\.\w+)"/g)].map(([, url = '']) => at(url))));
-const first = ['index.html', 'favicon.ico', ...new Set([...front.matchAll(/\s(?:src|srcset|href|poster)="(\/[^"#]+\.\w+)"/g)].map(([, url = '']) => at(url)))].filter(f => !lazy.has(f)).concat('fonts/atkinson-mono.woff2');
-const size = [...new Set(first)].reduce((sum, f) => sum + (existsSync(join(root, f)) ? statSync(join(root, f)).size : 0), 0);
-if (size > 300_000) {
-  wrong('index.html', `a first visit loads ${size} bytes`);
+/** All a first visit to a page can load, not packed, with both sizes of each sketch. A film with preload="none" waits for a click, so only its poster counts. */
+function firstVisit(file: string) {
+  const html = need(file);
+  const lazy = new Set([...html.matchAll(/<video\b([^>]*)>([\s\S]*?)<\/video>/g)]
+    .filter(([, attributes = '']) => /\bpreload="none"/.test(attributes))
+    .flatMap(([, attributes = '', inner = '']) => [...`${attributes} ${inner}`.matchAll(/\s(?:src|href)="(\/[^"#]+\.\w+)"/g)].map(([, url = '']) => at(url))));
+  const first = [file, 'favicon.ico', ...[...html.matchAll(/\s(?:src|srcset|href|poster)="(\/[^"#]+\.\w+)"/g)].map(([, url = '']) => at(url))].filter(f => !lazy.has(f)).concat('fonts/atkinson-mono.woff2');
+  return [...new Set(first)].reduce((sum, f) => sum + (existsSync(join(root, f)) ? statSync(join(root, f)).size : 0), 0);
+}
+const lookFile = at('/docs/first-look/');
+const sizes = ['index.html', lookFile].map(file => ({ file, size: firstVisit(file) }));
+for (const { file, size } of sizes.filter(s => s.size > 300_000)) {
+  wrong(file, `a first visit loads ${size} bytes`);
 }
 
 // Every line of the example is one that the program can print, to its end.
@@ -367,14 +407,15 @@ for (const line of example.split('\n').filter(l => l.trim())) {
   }
 }
 
-// The page shows these words and no Markdown, and the answer below it is to a finding in it.
-const shown = front.match(/<div class="note">(.*?)<\/div>/s)?.[1] ?? '';
+// The first look shows these words and no Markdown, and the answer below it is to a finding in it.
+const look = need(lookFile);
+const shown = look.match(/<div class="note">(.*?)<\/div>/s)?.[1] ?? '';
 if (/[`#]|\*\*/.test(shown)) {
-  wrong('index.html', 'the example shows Markdown signs');
+  wrong(lookFile, 'the example shows Markdown signs');
 }
-const answers = [...front.replace(shown, '').matchAll(/senn answer (\w+)/g)].map(([, id]) => id);
+const answers = [...look.replace(shown, '').matchAll(/senn answer (\w+)/g)].map(([, id]) => id);
 if (!answers.length || answers.some(id => !shown.includes(`<code>${id}</code>`))) {
-  wrong('index.html', `answers ${answers.join(', ') || 'nothing'}, and the example has no such finding`);
+  wrong(lookFile, `answers ${answers.join(', ') || 'nothing'}, and the example has no such finding`);
 }
 
 const signs: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
@@ -386,19 +427,30 @@ const viewThere = docsPage.match(/^```\n(.*?)\n```$/ms)?.[1] ?? '';
 if (!viewThere.startsWith('ssh you@your-server ') || !viewThere.includes('senn view --html')) {
   wrong('docs/page.md of the program', 'has no command for your own account to make the page in its first code block');
 }
-const use = commandsIn(front.slice(front.indexOf('id="use"'), front.indexOf('id="ai"')));
+const use = commandsIn(look.slice(look.indexOf('id="use"'), look.indexOf('id="next"')));
 if (use.length !== 2) {
-  wrong('index.html', `has ${use.length} blocks of commands under "Use it", and it must have 2: the answer command and the command for the page`);
+  wrong(lookFile, `has ${use.length} blocks of commands under "Use it", and it must have 2: the answer command and the command for the page`);
 } else if (viewThere && use[1] !== viewThere) {
-  wrong('index.html', `block 2 of the commands under "Use it" is not the command in docs/page.md of the program:\n${use[1]}\nThere it says:\n${viewThere}`);
+  wrong(lookFile, `block 2 of the commands under "Use it" is not the command in docs/page.md of the program:\n${use[1]}\nThere it says:\n${viewThere}`);
 }
 
-// With a release, the commands under "Install" are the ones of "Try it" in the program's README, character by character and in the same order.
-// The README has the one line, the checkups, the AI paste, the steps "By hand" and the GitHub check. The AI paste block stands under "Use it with your AI tool" on our page, with our address filled in.
-// And the page names the files that the program really releases, no other and none less.
-if (front.includes('/releases/latest/download')) {
-  const here = commandsIn(front.slice(front.indexOf('id="install"'), front.indexOf('id="use"')));
-  const hereAi = commandsIn(front.slice(front.indexOf('id="ai"'), front.indexOf('id="next"')));
+// The front page has the one line as soon as there is a release, and the script for its Copy button only then.
+const onFront = commandsIn(front);
+if (onFront.length !== (version ? 1 : 0)) {
+  wrong('index.html', `has ${onFront.length} blocks of commands, and ${version ? 'with a release it must have 1: the one line' : 'without a release it must have none'}`);
+}
+if (front.includes('<script src="/copy.js"') !== (onFront.length > 0)) {
+  wrong('index.html', 'loads copy.js without a command, or has a command without copy.js');
+}
+
+// With a release, the commands on /install/ are the ones of "Try it" in the program's README, character by character and in the same order.
+// The README has the one line, the checkups, the AI paste, the steps "By hand" and the GitHub check. The one line stands on the front page too, and the AI paste block on /ai/, with our address filled in.
+// And /install/ names the files that the program really releases, no other and none less.
+if (version) {
+  const installPage = at('/install/');
+  const aiPage = at('/ai/');
+  const here = commandsIn(need(installPage));
+  const hereAi = commandsIn(need(aiPage));
   const tryIt = readFileSync(join(program, 'README.md'), 'utf8').match(/^## Try it\n(.*?)^## /ms)?.[1] ?? '';
   const there = [...tryIt.matchAll(/^```\n(.*?)\n```$/gms)].map(([, code = '']) => code);
   if (!/^### By hand$/m.test(tryIt)) {
@@ -414,29 +466,32 @@ if (front.includes('/releases/latest/download')) {
     wrong('README.md of the program', 'has no one-line install command under "Try it" yet: it still has only the old steps');
   }
   const thereInstall = there.length === 6 ? [there[0] ?? '', there[1] ?? '', there[2] ?? '', there[4] ?? '', there[5] ?? ''].map(code => code.replaceAll('https://getsenn.dev', settings.site)) : [];
+  if (there.length === 6 && onFront[0] !== thereInstall[0]) {
+    wrong('index.html', `the one line is not the one of "Try it" in the README of the program:\n${onFront[0] ?? '(nothing)'}\nThere it says:\n${thereInstall[0] ?? '(nothing)'}`);
+  }
   if (here.length !== 5) {
-    wrong('index.html', `has ${here.length} blocks of commands under "Install", and it must have 5: the one line, the two checkup commands, the steps by hand, and the GitHub check`);
+    wrong(installPage, `has ${here.length} blocks of commands, and it must have 5: the one line, the two checkup commands, the steps by hand, and the GitHub check`);
   } else if (there.length === 6) {
     here.forEach((code, i) => {
       if (code !== thereInstall[i]) {
-        wrong('index.html', `block ${i + 1} of the commands under "Install" is not its block under "Try it" in the README of the program:\n${code}\nThere it says:\n${thereInstall[i] ?? '(nothing)'}`);
+        wrong(installPage, `block ${i + 1} of the commands is not its block under "Try it" in the README of the program:\n${code}\nThere it says:\n${thereInstall[i] ?? '(nothing)'}`);
       }
     });
   }
   if (hereAi.length !== 1) {
-    wrong('index.html', `has ${hereAi.length} blocks of commands under "Use it with your AI tool", and it must have 1: the AI paste block of "Try it" in the README of the program`);
+    wrong(aiPage, `has ${hereAi.length} blocks of commands, and it must have 1: the AI paste block of "Try it" in the README of the program`);
   } else if (there.length === 6) {
     const thereAi = (there[3] ?? '').replaceAll('https://getsenn.dev', settings.site);
     if (hereAi[0] !== thereAi) {
-      wrong('index.html', `the block under "Use it with your AI tool" is not the AI paste block of "Try it" in the README of the program:\n${hereAi[0]}\nThere it says:\n${thereAi}`);
+      wrong(aiPage, `the block is not the AI paste block of "Try it" in the README of the program:\n${hereAi[0]}\nThere it says:\n${thereAi}`);
     }
   }
   const released = readFileSync(join(program, '.github/scripts/release.sh'), 'utf8').match(/^built=\((.+)\)$/m)?.[1]?.split(' ') ?? [];
-  const named = new Set(front.match(/senn-linux-\w+/g));
+  const named = new Set(need(installPage).match(/senn-linux-\w+/g));
   if (!released.length || [...named].sort().join(' ') !== released.sort().join(' ')) {
-    wrong('index.html', `names the files ${[...named].join(', ')}, and the program releases ${released.join(', ') || 'none we could find in release.sh'}`);
+    wrong(installPage, `names the files ${[...named].join(', ')}, and the program releases ${released.join(', ') || 'none we could find in release.sh'}`);
   }
 }
 
-console.log(problems.length ? problems.join('\n') : `Good: ${pages.size} pages, ${size} bytes at most for a first visit.`);
+console.log(problems.length ? problems.join('\n') : `Good: ${pages.size} pages, ${sizes.map(s => `${s.size} bytes at most for a first visit to ${s.file}`).join(', ')}.`);
 process.exitCode = problems.length ? 1 : 0;

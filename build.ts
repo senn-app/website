@@ -61,9 +61,11 @@ interface Frame {
   body: string;
   noIndex?: boolean;
   noScript?: boolean;
+  /** The front page is wider, and the old address /#privacy still leads to a place on it. */
+  front?: boolean;
 }
 
-function frame({ url, title, description, className, body, noIndex, noScript }: Frame) {
+function frame({ url, title, description, className, body, noIndex, noScript, front }: Frame) {
   const address = settings.site + url;
   return `<!DOCTYPE html>
 <html lang="en">
@@ -89,7 +91,7 @@ ${madeUp || !url || noIndex ? '<meta name="robots" content="noindex">' : `<link 
 <link rel="preload" href="/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 ${noScript ? '' : '<script src="/copy.js" defer></script>\n'}</head>
-<body>
+<body${front ? ' class="wide"' : ''}>
 <a class="skip" href="#text">Skip to the text</a>
 ${madeUp ? '<p class="made-up">Preview for us. The release on this page is made up. There is nothing to download at its addresses.</p>\n' : ''}<header class="top">
 <a class="home" href="/"><img src="/logo/logo.svg" alt="Senn" width="${logoWidth}" height="40"></a>
@@ -99,25 +101,57 @@ ${madeUp ? '<p class="made-up">Preview for us. The release on this page is made 
 ${body}
 </main>
 <footer class="bottom">
-<p class="links"><a href="${settings.repository}">GitHub</a> <a href="/docs/">Docs</a> <a href="/app/">App</a> <a href="/#privacy">Privacy</a> <a href="/legal/">Legal</a></p>
-<p>Write to me: <a href="mailto:hello@getsenn.dev">hello@getsenn.dev</a></p>
-<p><a href="${link('AGENTS.md', 'SECURITY.md')}">Found a security problem?</a> <a href="mailto:security@getsenn.dev">security@getsenn.dev</a></p>
+<a class="mail" href="mailto:hello@getsenn.dev">hello@getsenn.dev</a>
+<a href="/app/">App</a>
+<a href="/docs/">Docs</a>
+<a${front ? ' id="privacy"' : ''} href="/privacy/">Privacy</a>
+<a href="/legal/">Legal</a>
+<a href="${link('AGENTS.md', 'SECURITY.md')}">Found a security problem?</a>
 </footer>
 </body>
 </html>
 `;
 }
 
-// ---- the product page ----
+// ---- the words in words/ ----
+
+/** The words of a page, with the values in place of their {{names}}. */
+function words(file: string, values: Record<string, string | number> = {}) {
+  return read(file).trim().replace(/\{\{([\w-]+)\}\}/g, (_, key: string) => {
+    const value = values[key];
+    if (value === undefined) {
+      throw new Error(`${file} asks for {{${key}}}`);
+    }
+    return String(value);
+  }).replace(/(?<=<code>).*?(?=<\/code>)/gs, whole);
+}
+
+/** The heading of a page in words/. */
+const wordsHeading = (file: string) => pick(read(file), /<h1>(.+)<\/h1>/, file);
+const withoutTags = (html: string) => html.replace(/<[^>]*>/g, '');
+/** For a search engine, a short page is described by its own first sentence. */
+const firstSentence = (body: string, file: string) => withoutTags(pick(body, /<p>(.+?\.)(?=\s|<\/p>)/s, file));
+
+// ---- installing ----
 
 /** What it runs on. The files of a release are built for older systems than the one you build yourself. */
 function systems() {
   if (!release.version) {
     return "It's a single file for Linux x64. Alpine and very old systems probably won't run it. It can only read waiting updates on Ubuntu and Debian.";
   }
-  const line = releaseSystems;
-  hasPartners(line);
-  return line;
+  return releaseSystems;
+}
+
+/** The one line of the program's README. */
+const oneLine = `curl -fsSL ${settings.site}/install.sh | sh`;
+
+/** The part of the front page about getting Senn. install() has the rest. */
+function get() {
+  const files = 'One file for Ubuntu and Debian.';
+  const links = (text: string) => `<div class="go"><a class="b" href="/install/">${text}</a><a class="b2" href="/ai/">Use it with Claude Code, Codex or Cursor</a></div>`;
+  return release.version
+    ? `<p>${files}</p>\n${command(oneLine)}\n${links('More about installing')}`
+    : `<p>${files} The first download is coming soon.</p>\n${links('Get Senn')}`;
 }
 
 function install() {
@@ -135,7 +169,7 @@ install -D -m 755 bin/senn ~/.local/bin/senn`)}
   }
   // The commands are the ones of the program's README, word for word. The check compares them.
   return `<p>First pick the account that will run it: root, or your own. Root sees more. Stay with that one, because each account keeps its own records. For root, sign in as root now, or type <code>sudo -i</code>.</p>
-${command(`curl -fsSL ${settings.site}/install.sh | sh`)}
+${command(oneLine)}
 <p>It downloads the file for your server from our release on GitHub, compares it with the checksum there, and puts it in <code>/usr/local/bin/senn</code> for root, or in <code>~/.local/bin/senn</code> for your own account. It never calls <code>sudo</code>, and it doesn't start Senn. You can <a href="/install.sh">read it first</a>, or do it by hand, further down.</p>
 <p>If it says that <code>curl</code> isn't found, install that first: <code>sudo apt update &amp;&amp; sudo apt install curl</code>. As root, leave out <code>sudo</code>.</p>
 <p>At the end it says what to type next. With your own account that is:</p>
@@ -169,103 +203,115 @@ ${command(`gh attestation verify senn-linux-x64 --repo ${new URL(settings.reposi
 </details>`;
 }
 
-/** The words of the note, set as text: the signs of its Markdown become headings, paragraphs and code. */
-function note() {
-  const lines = read('example-note.md').split('\n').filter(line => line.trim()).map(line => {
-    const text = escape(line.replace(/^(#+|\d+\.|-)? */, '')).replace(/`([^`]+)`/g, '<code>$1</code>');
-    const kind = line.startsWith('#') ? 'title' : /^\d+\. /.test(line) ? 'finding' : '';
-    return `<p${kind && ` class="${kind}"`}>${text}</p>`;
-  });
-  return `<div class="note">\n${lines.join('\n')}\n</div>`;
-}
+// ---- what the pages promise ----
 
-/** What the page says about the systems and under "What it never does", and the sentences it stands for, with the file of the program they are in. */
 const releaseSystems = "It's a single file for Linux, for x64 and 64-bit ARM. It runs on Ubuntu 20.04 or newer and Debian 11 or newer. It may run on other systems too, but there it probably can't tell which updates are waiting. It doesn't run on Alpine.";
-const promises: Record<string, [file: string, sentence: string][]> = {
-  [releaseSystems]: [
-    ['docs/dependencies.md', 'Linux with glibc 2.29 or newer, on x64 or 64-bit ARM. That is Ubuntu from 20.04 on and Debian from 11 on.'],
-    ['docs/dependencies.md', 'It does not run on Alpine, which has another C library.'],
-    ['README.md', 'Waiting updates are read on Ubuntu and Debian.'],
-  ],
-  'This is true for the current version:': [['docs/what-it-never-does.md', 'This is Senn as it is today: it only looks.']],
-  "Senn itself writes only its own files, and it doesn't restart, delete or pull anything. Some programs that it starts or asks write files of their own.": [
-    ['docs/what-it-never-does.md', "Senn itself writes only its own files, and it restarts, deletes and pulls nothing. Some programs that it starts or asks write to files of their own, as they do whenever somebody uses them."],
-  ],
-  "It doesn't open files that look like secrets. The only exception is an access file for Kubernetes (kubeconfig), if you name one with --kubeconfig or in KUBECONFIG.": [
-    ['docs/what-it-never-does.md', 'It does not open files that look like secrets, except for the kubeconfig that you name, with `--kubeconfig` or in `KUBECONFIG`.'],
-  ],
-  "It doesn't start by itself, and it installs nothing that does.": [['docs/what-it-never-does.md', 'It does not start itself. Nothing that repeats is installed, by `weekly` neither.']],
-  "When you run it, it asks getsenn.dev at most once a week whether a newer Senn is out. It sends its version and a number from 1 to 4 that says roughly how long you've had it. The first note tells you before that happens, and senn plugin off hello turns it off. It sends nothing else to anybody outside, unless you turn something on.": [
-    ['docs/what-it-never-does.md', 'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.'],
-    ['docs/plugins.md', '**Only during a visit,** and at most once a week.'],
-    ['PRIVACY.md', 'The first note tells you about it, and nothing is sent before the week after.'],
-    ['PRIVACY.md', '`senn plugin off hello`. It stays off with a newer Senn too.'],
-    ['PRIVACY.md', '`age` is a number from 1 to 4 for how long it has been since Senn first told you about this here: up to 4 weeks, up to 12, up to 52, or longer.'],
-  ],
-  'You can also look at the last visit in your browser. Type this on your own computer, with your account and your server in it:': [
-    ['docs/page.md', '`senn view --html` prints the last visit as a page for the browser on your computer: the questions that wait for you, the numbers, everything we found, and the map of what can reach what.'],
-    ['docs/page.md', 'Type this on your own computer, with your account and your server in it.'],
-  ],
-  "Then open the file. It also shows a map of what can reach what. Keep it to yourself, because it tells what's open on your server. If root runs Senn, you need another line. Here's an example with made-up data.": [
-    ['docs/page.md', 'It is one file. It opens with a double click, needs no network and sends nothing.'],
-    ['docs/page.md', '`senn view --html` prints the last visit as a page for the browser on your computer: the questions that wait for you, the numbers, everything we found, and the map of what can reach what.'],
-    ['docs/page.md', '**The file tells what is open on your server.**'],
-    ['docs/page.md', 'So do not put it on a web server or into a chat, and delete it when you are done.'],
-    ['docs/page.md', 'If root runs it, and you can sign in as root:'],
-    ['docs/page.md', 'If root runs Senn and nobody can sign in as root, make the file on the server.'],
-  ],
+
+/** Sentences of our pages by address, and the sentences they stand for, with the file of the program they are in. */
+const promises: Record<string, Record<string, [file: string, sentence: string][]>> = {
+  '/': {
+    "Today Senn looks and tells you. It doesn't fix anything yet.": [['docs/what-it-never-does.md', 'This is Senn as it is today: it only looks.']],
+    'About once a week, when you run it, it asks getsenn.dev for a newer version. You can turn that off.': [
+      ['docs/what-it-never-does.md', 'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off.'],
+      ['docs/plugins.md', '**Only during a visit,** and at most once a week.'],
+    ],
+  },
+  '/install/': {
+    [releaseSystems]: [
+      ['docs/dependencies.md', 'Linux with glibc 2.29 or newer, on x64 or 64-bit ARM. That is Ubuntu from 20.04 on and Debian from 11 on.'],
+      ['docs/dependencies.md', 'It does not run on Alpine, which has another C library.'],
+      ['README.md', 'Waiting updates are read on Ubuntu and Debian.'],
+    ],
+  },
+  '/docs/first-look/': {
+    'This is true for the current version:': [['docs/what-it-never-does.md', 'This is Senn as it is today: it only looks.']],
+    "Senn itself writes only its own files, and it doesn't restart, delete or pull anything. Some programs that it starts or asks write files of their own.": [
+      ['docs/what-it-never-does.md', "Senn itself writes only its own files, and it restarts, deletes and pulls nothing. Some programs that it starts or asks write to files of their own, as they do whenever somebody uses them."],
+    ],
+    "It doesn't open files that look like secrets. The only exception is an access file for Kubernetes (kubeconfig), if you name one with --kubeconfig or in KUBECONFIG.": [
+      ['docs/what-it-never-does.md', 'It does not open files that look like secrets, except for the kubeconfig that you name, with `--kubeconfig` or in `KUBECONFIG`.'],
+    ],
+    "It doesn't start by itself, and it installs nothing that does.": [['docs/what-it-never-does.md', 'It does not start itself. Nothing that repeats is installed, by `weekly` neither.']],
+    "When you run it, it asks getsenn.dev at most once a week whether a newer Senn is out. It sends its version and a number from 1 to 4 that says roughly how long you've had it. The first note tells you before that happens, and senn plugin off hello turns it off. It sends nothing else to anybody outside, unless you turn something on.": [
+      ['docs/what-it-never-does.md', 'Once a week it asks getsenn.dev whether a newer Senn is out. It sends its version and a number from 1 to 4, and you can turn that off. It sends nothing else to anybody outside, unless you turn something on.'],
+      ['docs/plugins.md', '**Only during a visit,** and at most once a week.'],
+      ['PRIVACY.md', 'The first note tells you about it, and nothing is sent before the week after.'],
+      ['PRIVACY.md', '`senn plugin off hello`. It stays off with a newer Senn too.'],
+      ['PRIVACY.md', '`age` is a number from 1 to 4 for how long it has been since Senn first told you about this here: up to 4 weeks, up to 12, up to 52, or longer.'],
+    ],
+    'You can also look at the last visit in your browser. Type this on your own computer, with your account and your server in it:': [
+      ['docs/page.md', '`senn view --html` prints the last visit as a page for the browser on your computer: the questions that wait for you, the numbers, everything we found, and the map of what can reach what.'],
+      ['docs/page.md', 'Type this on your own computer, with your account and your server in it.'],
+    ],
+    "Then open the file. It also shows a map of what can reach what. Keep it to yourself, because it tells what's open on your server. If root runs Senn, you need another line. Here's an example with made-up data.": [
+      ['docs/page.md', 'It is one file. It opens with a double click, needs no network and sends nothing.'],
+      ['docs/page.md', '`senn view --html` prints the last visit as a page for the browser on your computer: the questions that wait for you, the numbers, everything we found, and the map of what can reach what.'],
+      ['docs/page.md', '**The file tells what is open on your server.**'],
+      ['docs/page.md', 'So do not put it on a web server or into a chat, and delete it when you are done.'],
+      ['docs/page.md', 'If root runs it, and you can sign in as root:'],
+      ['docs/page.md', 'If root runs Senn and nobody can sign in as root, make the file on the server.'],
+    ],
+  },
 };
 
-/** The page promises nothing that the documentation does not promise. When a sentence changes on one side, somebody has to look at the pair. */
-function hasPartners(line: string) {
-  const partners = promises[line];
+/** A page promises nothing that the documentation does not promise. When a sentence changes on one side, somebody has to look at the pair. */
+function hasPartners(url: string, line: string) {
+  const partners = promises[url]?.[line];
   if (!partners) {
-    throw new Error(`"${line}" has no partner in the docs. The pairs are in build.ts, under "promises"`);
+    throw new Error(`"${line}" on ${url} has no partner in the docs. The pairs are in build.ts, under "promises"`);
   }
   for (const [file, sentence] of partners) {
     if (!readFileSync(join(program, file), 'utf8').includes(sentence)) {
-      throw new Error(`"${line}" stands for "${sentence}", and ${file} does not say that any more`);
+      throw new Error(`"${line}" on ${url} stands for "${sentence}", and ${file} does not say that any more`);
     }
   }
 }
 
-function productPage() {
-  const values: Record<string, string | number> = { site: settings.site, systems: systems(), install: install(), note: note(), 'app-privacy': escape(appWords.privacyLine) };
-  for (const [name, file] of [['wide', 'looks-after-wide'], ['tall', 'looks-after-tall'], ['dimmer-wide', 'dimmer-wide'], ['dimmer-tall', 'dimmer-tall']] as const) {
-    const svg = read(`pictures/${file}.svg`);
-    for (const side of ['width', 'height']) {
-      values[`${name}-${side}`] = Math.round(parseFloat(pick(svg, new RegExp(` ${side}="([\\d.]+)`), `pictures/${file}.svg`)));
-    }
-  }
-  const body = read('product.html').trim().replace(/\{\{([\w-]+)\}\}/g, (_, key: string) => {
-    const value = values[key];
-    if (value === undefined) {
-      throw new Error(`product.html asks for {{${key}}}`);
-    }
-    return String(value);
-  });
-  const pageText = body.replace(/<[^>]*>/g, '');
-  for (const line of Object.keys(promises)) {
+/** Every promise of this address is on the page, and has its partners. */
+function keepsPromises(url: string, body: string) {
+  const text = withoutTags(body);
+  for (const line of Object.keys(promises[url] ?? {})) {
     if (!release.version && line === releaseSystems) {
       continue;
     }
-    if (!pageText.includes(line)) {
-      throw new Error(`The page has no line "${line}"`);
+    if (!text.includes(line)) {
+      throw new Error(`${url} has no line "${line}"`);
     }
-    hasPartners(line);
+    hasPartners(url, line);
   }
-  for (const [, inner = ''] of body.slice(body.indexOf('id="never"')).matchAll(/<(?:li|p)>(.*?)<\/(?:li|p)>/gs)) {
-    const line = inner.replace(/<\/?code>/g, '');
-    // The link to the full list promises nothing.
-    if (!/^<a [^>]*>[^<]*<\/a>$/.test(line)) {
-      hasPartners(line);
-    }
-  }
-  return frame({
-    url: '/', className: 'product', body: body.replace(/(?<=<code>).*?(?=<\/code>)/gs, whole),
+}
+
+// ---- the front page ----
+
+function frontPage() {
+  const body = words('words/front.html', {
+    get: get(),
+    // There are two drawings, for a wide screen and for a phone, and only one is ever displayed.
+    doors: 'A server with a website, a database and an admin page. The website is open to the internet and meant to be. The database is open too, and Senn asks about it. The admin page is closed.',
+  });
+  keepsPromises('/', body);
+  write('index.html', frame({
+    url: '/', className: 'front', body, front: true, noScript: !body.includes('<pre class="command">'),
     title: 'Senn: a free checkup for your Linux server',
     description: "Senn is a small, free program for your own Linux server or VPS. It tells you which system updates are waiting, which ports are open and what it couldn't check.",
-  });
+  }));
+}
+
+// ---- the short pages ----
+
+/** Pages with one heading and a few words: installing, the AI tool, and the privacy of this website. */
+function shortPages() {
+  const all: { url: string; file: string; values?: Record<string, string>; noScript?: boolean }[] = [
+    { url: '/install/', file: 'words/install.html', values: { systems: systems(), install: install() } },
+    { url: '/ai/', file: 'words/ai.html', values: { site: settings.site } },
+    { url: '/privacy/', file: 'words/privacy.html', values: { 'app-privacy': escape(appWords.privacyLine) }, noScript: true },
+  ];
+  for (const { url, file, values, noScript } of all) {
+    const name = wordsHeading(file);
+    const body = words(file, values);
+    keepsPromises(url, body);
+    write(`${url}index.html`, frame({ url, title: name.includes('Senn') ? name : `${name} | Senn`, description: firstSentence(body, file), className: 'product app', body, noScript }));
+  }
 }
 
 // ---- the app page ----
@@ -290,7 +336,7 @@ function appPages() {
 <input id="website" name="website" type="text" autocomplete="off" tabindex="-1">
 </div>
 <button class="send" type="submit">${escape(button)}</button>
-<p class="small">${escape(small)} <a href="/#privacy">${escape(privacy)}</a></p>
+<p class="small">${escape(small)} <a href="/privacy/">${escape(privacy)}</a></p>
 </form>`,
   }));
   write('app/thanks/index.html', frame({
@@ -438,8 +484,11 @@ function helpLabel(page: typeof help[number]) {
   return `<span lang="${escape(page.lang)}">${text}</span> (${escape(name)})`;
 }
 
+/** The name of a page in the lists of the docs: its own heading. */
+const docsLabel = (page: { file: string }) => escape(page === firstLook ? wordsHeading(page.file) : heading(page.file));
+
 function sidebar(currentUrl: string) {
-  const docsList = pages.map(p => `<li><a href="${p.url}"${p.url === currentUrl ? ' aria-current="page"' : ''}>${escape(heading(p.file))}</a></li>`).join('\n');
+  const docsList = [firstLook, ...pages].map(p => `<li><a href="${p.url}"${p.url === currentUrl ? ' aria-current="page"' : ''}>${docsLabel(p)}</a></li>`).join('\n');
   const helpList = help.map(p => `<li><a href="${p.url}"${p.url === currentUrl ? ' aria-current="page"' : ''}>${helpLabel(p)}</a></li>`).join('\n');
   return `<nav class="pages" aria-label="Docs">
 <details>
@@ -519,10 +568,55 @@ ${markdown(page.file, { help: true })}
   }
 }
 
+// ---- the first look ----
+
+/** It stands in the docs, before the pages from the program, and its words are in words/ and example-note.md. */
+const firstLook = {
+  url: '/docs/first-look/',
+  file: 'words/first-look.html',
+  description: 'The film, an example of a note, how to use it, and what comes next.',
+};
+
+/** The words of the note, set as text: the signs of its Markdown become headings, paragraphs and code. */
+function note() {
+  const lines = read('example-note.md').split('\n').filter(line => line.trim()).map(line => {
+    const text = escape(line.replace(/^(#+|\d+\.|-)? */, '')).replace(/`([^`]+)`/g, '<code>$1</code>');
+    const kind = line.startsWith('#') ? 'title' : /^\d+\. /.test(line) ? 'finding' : '';
+    return `<p${kind && ` class="${kind}"`}>${text}</p>`;
+  });
+  return `<div class="note">\n${lines.join('\n')}\n</div>`;
+}
+
+function firstLookPage() {
+  const values: Record<string, string | number> = { note: note() };
+  for (const [name, file] of [['wide', 'looks-after-wide'], ['tall', 'looks-after-tall'], ['dimmer-wide', 'dimmer-wide'], ['dimmer-tall', 'dimmer-tall']] as const) {
+    const svg = read(`pictures/${file}.svg`);
+    for (const side of ['width', 'height']) {
+      values[`${name}-${side}`] = Math.round(parseFloat(pick(svg, new RegExp(` ${side}="([\\d.]+)`), `pictures/${file}.svg`)));
+    }
+  }
+  const { url, file, description } = firstLook;
+  const body = words(file, values);
+  keepsPromises(url, body);
+  for (const [, inner = ''] of body.slice(body.indexOf('id="never"')).matchAll(/<(?:li|p)>(.*?)<\/(?:li|p)>/gs)) {
+    // The link to the full list promises nothing.
+    if (!/^<a [^>]*>[^<]*<\/a>$/.test(inner)) {
+      hasPartners(url, inner.replace(/<\/?(?:code|span)\b[^>]*>/g, ''));
+    }
+  }
+  write(`${url}index.html`, frame({
+    url, title: `${wordsHeading(file)} | Senn`, description, className: 'docs',
+    body: `${sidebar(url)}
+<article class="article look">
+${body}
+</article>`,
+  }));
+}
+
 /** The first page of the docs: every page with the short name it has in the list at the side, and its description. Those for a start come first. */
 function docsIndex() {
-  const list = (some: typeof pages) => `<ul>
-${some.map(p => `<li><a href="${p.url}">${escape(heading(p.file))}</a><p>${escape(p.description)}</p></li>`).join('\n')}
+  const list = (some: { url: string; file: string; description: string }[]) => `<ul>
+${some.map(p => `<li><a href="${p.url}">${docsLabel(p)}</a><p>${escape(p.description)}</p></li>`).join('\n')}
 </ul>`;
   const helpList = `<ul>
 ${help.map(p => `<li><a href="${p.url}">${helpLabel(p)}</a><p${p.lang ? ` lang="${escape(p.lang)}"` : ''}>${escape(p.description)}</p></li>`).join('\n')}
@@ -530,7 +624,7 @@ ${help.map(p => `<li><a href="${p.url}">${helpLabel(p)}</a><p${p.lang ? ` lang="
   write('docs/index.html', frame({
     url: '/docs/', title: 'Docs | Senn', description: 'All pages of the docs of Senn, and what is in each.', className: 'index',
     body: `<h1>Docs</h1>
-${list(pages.filter(p => !p.more))}
+${list([firstLook, ...pages.filter(p => !p.more)])}
 <h2>More</h2>
 ${list(pages.filter(p => p.more))}
 <h2>Help</h2>
@@ -541,9 +635,11 @@ ${helpList}`,
 // ---- everything ----
 
 rmSync(out, { recursive: true, force: true });
-write('index.html', productPage());
+frontPage();
+shortPages();
 appPages();
 legalPage();
+firstLookPage();
 docs();
 helpPages();
 docsIndex();
@@ -582,6 +678,6 @@ if (madeUp) {
 } else {
   write('_headers', read('headers.txt').replace('{{portal-rule}}', () => rule));
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${settings.site}/sitemap.xml\n`);
-  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/app/', '/legal/', '/docs/', ...pages.map(p => p.url), ...help.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/install/', '/ai/', '/app/', '/privacy/', '/legal/', '/docs/', firstLook.url, ...pages.map(p => p.url), ...help.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 console.log(`Built ${out}`);

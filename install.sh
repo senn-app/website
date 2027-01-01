@@ -224,7 +224,7 @@ everybody_may_write() {
 make_work() {
   unset TMPDIR
   safe_tmp /tmp || stop 'We only use /tmp when it is a real folder of root, and no other account can move our files in it.' \
-    'Here that is not so. You can install by hand instead: https://getsenn.dev/#install'
+    'Here that is not so. You can install by hand instead: https://getsenn.dev/install/'
   work=$(make_temporary -d -- /tmp/senn.XXXXXX) || stop 'We could not make a temporary folder.'
 }
 

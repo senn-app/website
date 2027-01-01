@@ -1,11 +1,5 @@
-<h1>A free checkup for your Linux server</h1>
+<h1>A first look</h1>
 
-<p>Senn is a small program for the server your apps run on. You run it, and it tells you which system updates are waiting, which ports are open and what it couldn't check. It only looks, it doesn't fix anything yet.</p>
-
-<section aria-labelledby="says">
-<h2 id="says">What it says</h2>
-<p>This is what a note looks like. It's shortened, and the server is made up.</p>
-{{note}}
 <figure class="sheet">
 <video controls playsinline preload="none" poster="/film/senn-film.webp" width="1920" height="1080" aria-label="Film, 25 seconds, with sounds, nobody speaks. The words are on the screen.">
 <source src="/film/senn-film.mp4" type="video/mp4">
@@ -15,6 +9,23 @@
 <p>What it does, in 25 seconds. The server in the pictures is made up.</p>
 </figcaption>
 </figure>
+
+<h2 id="says">What it says</h2>
+<p>This is what a note looks like. It's shortened, and the server is made up.</p>
+{{note}}
+
+<h2 id="use">Use it</h2>
+<p><code>senn checkup</code> prints a note like the one above. Under "Yours to decide", the worst comes first. For the most important findings it also says what you could do.</p>
+<p>If the postgres port above is meant to be open, tell Senn, and it stops asking until something about it changes:</p>
+<pre class="command"><code>senn answer 93780e intended --why "only our own machines get through the firewall"</code></pre>
+<p>You can also look at the last visit in your browser. Type this on your own computer, with your account and your server in it:</p>
+<pre class="command"><code>ssh you@your-server .local/bin/senn view --html > senn.html</code></pre>
+<p>Then open the file. It also shows a map of what can reach what. Keep it to yourself, because it tells what's open on your server. If root runs Senn, you need <a href="/docs/page/">another line</a>. Here's <a href="/portal/?data=first-visit">an example with made-up data</a>.</p>
+
+<p>If your app reaches the internet through a tunnel: Senn looks for Cloudflare Tunnel, ngrok and Tailscale. It <a href="/docs/what-it-cannot-see/#tunnels">can miss one</a>, and it can't tell yet which ports they pass on.</p>
+<p>If you run Docker, Senn can also <a href="/docs/known-holes/">look for known holes</a> in the images of your running containers. That's off until you turn it on, and you install the scanner, Trivy, yourself.</p>
+
+<h2 id="next">What comes next</h2>
 <figure class="sheet">
 <picture>
 <source media="(max-width: 40rem)" srcset="/pictures/looks-after-tall.svg" width="{{tall-width}}" height="{{tall-height}}">
@@ -25,35 +36,6 @@
 <p>About the name: in Swiss German, a Senn spends the summer on the alp looking after other people's cows. Here, your apps are the "herd".</p>
 </figcaption>
 </figure>
-<p class="after">If your app reaches the internet through a tunnel: Senn looks for Cloudflare Tunnel, ngrok and Tailscale. It <a href="/docs/what-it-cannot-see/#tunnels">can miss one</a>, and it can't tell yet which ports they pass on.</p>
-<p>If you run Docker, Senn can also <a href="/docs/known-holes/">look for known holes</a> in the images of your running containers. That's off until you turn it on, and you install the scanner, Trivy, yourself.</p>
-</section>
-
-<section aria-labelledby="install">
-<h2 id="install">Install</h2>
-<p>{{systems}}</p>
-{{install}}
-</section>
-
-<section aria-labelledby="use">
-<h2 id="use">Use it</h2>
-<p><code>senn checkup</code> prints a note like the one above. Under "Yours to decide", the worst comes first. For the most important findings it also says what you could do.</p>
-<p>If the postgres port above is meant to be open, tell Senn, and it stops asking until something about it changes:</p>
-<pre class="command"><code>senn answer 93780e intended --why "only our own machines get through the firewall"</code></pre>
-<p>You can also look at the last visit in your browser. Type this on your own computer, with your account and your server in it:</p>
-<pre class="command"><code>ssh you@your-server .local/bin/senn view --html > senn.html</code></pre>
-<p>Then open the file. It also shows a map of what can reach what. Keep it to yourself, because it tells what's open on your server. If root runs Senn, you need <a href="/docs/page/">another line</a>. Here's <a href="/portal/?data=first-visit">an example with made-up data</a>.</p>
-</section>
-
-<section aria-labelledby="ai">
-<h2 id="ai">Use it with your AI tool</h2>
-<p>If Claude Code, Codex or Cursor already works on your server, paste this. The tool you paste it into sends the note to the company behind it, and the names from your server are in there.</p>
-<pre class="command"><code>Load {{site}}/agents.md with curl and read all of it. Then run "senn checkup" and go through the note with me, one finding at a time. Do not answer a finding for me.</code></pre>
-<p>Senn has no AI in it unless <a href="/docs/second-opinion/">you turn one on</a>.</p>
-</section>
-
-<section aria-labelledby="next">
-<h2 id="next">What comes next</h2>
 <p>Later, Senn should also fix things, but only what you allow. You'll set that separately for updates, backups and cleanup.</p>
 <figure class="sheet">
 <picture>
@@ -61,9 +43,7 @@
 <img src="/pictures/dimmer-wide.svg" width="{{dimmer-wide-width}}" height="{{dimmer-wide-height}}" alt="Sketch: updates, backups and cleanup each have a knob with four steps: looks, proposes and waits, does it and tells you, does it and tells you later. Today all three are at looks. Below them: more, once you trust it.">
 </picture>
 </figure>
-</section>
 
-<section aria-labelledby="never">
 <h2 id="never">What it never does</h2>
 <p>This is true for the current version:</p>
 <ul>
@@ -73,8 +53,5 @@
 <li>When you run it, it asks getsenn.dev at most once a week whether a newer Senn is out. It sends its version and a number from 1 to 4 that says roughly how long you've had it. The first note tells you before that happens, and <code>senn plugin off hello</code> turns it off. It sends nothing else to anybody outside, unless you turn something on.</li>
 </ul>
 <p><a href="/docs/what-it-never-does/">The full list</a></p>
-</section>
 
 <p class="last">Senn is free and open source (Apache-2.0), and it will stay that way. I built it because I think more and more people will get a server of their own, and they'll want to know how the internet can reach it.</p>
-
-<p class="privacy" id="privacy">This site has no tracking and sets no cookies of its own. Cloudflare hosts it and shows me the visits, IP addresses included, for up to 31 days. {{app-privacy}} That goes for Senn's weekly question too. All I keep from it is <a href="/hello/weeks.json">a public count</a> per week, version and that number from 1 to 4. <a href="/docs/privacy/">What leaves your server</a></p>

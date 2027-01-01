@@ -46,7 +46,7 @@ const refused = 'Nothing was installed.';
 const stopped = 'Stopped. Nothing was installed.';
 const usrBin = 'Something is already at /usr/bin/senn, the place of the Senn package.';
 const usrBinHow = 'If you installed that package, update it the way you installed it, not with this script.';
-const unsafeTmp = ['We only use /tmp when it is a real folder of root, and no other account can move our files in it.', 'Here that is not so. You can install by hand instead: https://getsenn.dev/#install'];
+const unsafeTmp = ['We only use /tmp when it is a real folder of root, and no other account can move our files in it.', 'Here that is not so. You can install by hand instead: https://getsenn.dev/install/'];
 const untouched = (path: string) => `[ "$(stat -c %Y ${path})" = 1000000000 ] && [ -z "$(ls -A ${path})" ] && echo clean`;
 const chrootBefore = 'rm -rf /dev/chroot; mkdir -p /dev/chroot/bin /dev/chroot/dev; : > /dev/chroot/dev/null; cp "$(command -v busybox)" /dev/chroot/bin/sh; chmod 755 /dev/chroot/bin/sh; cp /install.sh /dev/chroot/install.sh';
 const chrootLinux = `chroot /dev/chroot /bin/sh -c 'uname() { [ "$1" = -s ] && echo Linux || echo x86_64; }; getconf() { [ "$1" = LONG_BIT ] && echo 64 || echo "glibc 2.41"; }; . /install.sh'`;
