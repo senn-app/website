@@ -2,6 +2,8 @@
 
 The website of [Senn](https://github.com/senn-app/senn): one product page, the docs, and [an example of the portal](#the-example-of-the-portal). Plain files, nothing loaded from another host.
 
+The licences and trademarks are at <https://getsenn.dev/legal/>, with the words in [`legal.md`](legal.md).
+
 ## Build it
 
 It needs Node 24 or newer, and the program for the docs. The first line gets it into the folder `program`:

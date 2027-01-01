@@ -99,7 +99,7 @@ ${madeUp ? '<p class="made-up">Preview for us. The release on this page is made 
 ${body}
 </main>
 <footer class="bottom">
-<p class="links"><a href="${settings.repository}">GitHub</a> <a href="/docs/">Docs</a> <a href="/app/">App</a> <a href="/#privacy">Privacy</a></p>
+<p class="links"><a href="${settings.repository}">GitHub</a> <a href="/docs/">Docs</a> <a href="/app/">App</a> <a href="/#privacy">Privacy</a> <a href="/legal/">Legal</a></p>
 <p>Write to me: <a href="mailto:hello@getsenn.dev">hello@getsenn.dev</a></p>
 <p><a href="${link('AGENTS.md', 'SECURITY.md')}">Found a security problem?</a> <a href="mailto:security@getsenn.dev">security@getsenn.dev</a></p>
 </footer>
@@ -312,6 +312,20 @@ function appPages() {
     noScript: true,
     body: `<h1>${escape(again.title)}</h1>
 <p><a href="/app/">${escape(again.before)}</a>${escape(again.between)}<a href="mailto:${escape(again.address)}">${escape(again.address)}</a>${escape(again.after)}</p>`,
+  }));
+}
+
+// ---- the legal page ----
+
+/** The licences and trademarks, in their own words file and the simple frame of the app page. */
+function legalPage() {
+  write('legal/index.html', frame({
+    url: '/legal/',
+    title: `${heading('legal.md', here)} | Senn`,
+    description: 'The licences and trademarks of Senn and this website.',
+    className: 'product app',
+    noScript: true,
+    body: markdown('legal.md', { help: true }),
   }));
 }
 
@@ -529,6 +543,7 @@ ${helpList}`,
 rmSync(out, { recursive: true, force: true });
 write('index.html', productPage());
 appPages();
+legalPage();
 docs();
 helpPages();
 docsIndex();
@@ -552,12 +567,21 @@ mkdirSync(join(out, 'fonts'));
 for (const kind of ['next', 'mono']) {
   cpSync(join(fonts, `atkinson-hyperlegible-${kind}/files/atkinson-hyperlegible-${kind}-latin-wght-normal.woff2`), join(out, `fonts/atkinson-${kind}.woff2`));
 }
-cpSync(join(fonts, 'atkinson-hyperlegible-next/LICENSE'), join(out, 'fonts/LICENSE.txt'));
+const fontLicense = (kind: string) => readFileSync(join(fonts, `atkinson-hyperlegible-${kind}/LICENSE`), 'utf8');
+const afterCopyright = (text: string) => text.slice(text.indexOf('\n') + 1);
+const copyrightLine = (text: string) => text.split('\n', 1)[0] ?? '';
+const nextLicense = fontLicense('next');
+const monoLicense = fontLicense('mono');
+if (afterCopyright(nextLicense) === afterCopyright(monoLicense)) {
+  write('fonts/LICENSE.txt', `${copyrightLine(nextLicense)}\n${copyrightLine(monoLicense)}\n${afterCopyright(nextLicense)}`);
+} else {
+  write('fonts/LICENSE.txt', `${nextLicense}${nextLicense.endsWith('\n') ? '' : '\n'}${monoLicense}`);
+}
 if (madeUp) {
   write('robots.txt', 'User-agent: *\nDisallow: /\n');
 } else {
   write('_headers', read('headers.txt').replace('{{portal-rule}}', () => rule));
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${settings.site}/sitemap.xml\n`);
-  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/app/', '/docs/', ...pages.map(p => p.url), ...help.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/app/', '/legal/', '/docs/', ...pages.map(p => p.url), ...help.map(p => p.url)].map(url => `<url><loc>${settings.site}${url}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 console.log(`Built ${out}`);

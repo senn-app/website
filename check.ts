@@ -200,6 +200,9 @@ if (!pages.get('index.html')?.includes('<p class="made-up">')) {
   if (sitemap.includes('/app/thanks') || sitemap.includes('/app/again')) {
     wrong('sitemap.xml', 'names a page of the app that is noindex');
   }
+  if (!sitemap.includes(`<loc>${settings.site}/legal/</loc>`)) {
+    wrong('sitemap.xml', 'does not name /legal/');
+  }
   for (const entry of help) {
     if (!sitemap.includes(`<loc>${settings.site}${entry.url}</loc>`)) {
       wrong('sitemap.xml', `does not name ${entry.url}`);
@@ -259,13 +262,35 @@ if (!again?.includes(againText)) {
   wrong('app/again/index.html', 'does not say how to try again or write');
 }
 
-// Every page has the same footer, with the app link and the address above the security line.
+// The legal page is there, and it names the Python logo while the film is on the site.
+const legal = pages.get('legal/index.html');
+if (legal === undefined) {
+  wrong('legal/index.html', 'is not there');
+} else if (front.includes('/film/') && !legal.includes('The Python logo in the film is a trademark of the Python Software Foundation.')) {
+  wrong('legal/index.html', 'does not say that the Python logo in the film is a trademark of the Python Software Foundation while the film is on the site');
+}
+
+// Both typefaces' copyright lines stay in the one licence file.
+const fontLicenseFile = 'fonts/LICENSE.txt';
+if (!files.includes(fontLicenseFile)) {
+  wrong(fontLicenseFile, 'is not there');
+} else {
+  const fontLicense = readFileSync(join(root, fontLicenseFile), 'utf8');
+  for (const kind of ['next', 'mono']) {
+    const copyright = readFileSync(join(here, `node_modules/@fontsource-variable/atkinson-hyperlegible-${kind}/LICENSE`), 'utf8').split('\n', 1)[0] ?? '';
+    if (!fontLicense.includes(copyright)) {
+      wrong(fontLicenseFile, `does not have the ${kind} copyright line`);
+    }
+  }
+}
+
+// Every page has the same footer, with the app link, the legal link and the address above the security line.
 for (const [file, html] of pages) {
   if (file === portalFile) {
     continue;
   }
-  if (!html.includes('<a href="/docs/">Docs</a> <a href="/app/">App</a> <a href="/#privacy">Privacy</a>')) {
-    wrong(file, 'does not have App between Docs and Privacy in the footer');
+  if (!html.includes('<a href="/docs/">Docs</a> <a href="/app/">App</a> <a href="/#privacy">Privacy</a> <a href="/legal/">Legal</a>')) {
+    wrong(file, 'does not have App between Docs and Privacy and Legal after Privacy in the footer');
   }
   if (!html.includes('Write to me: <a href="mailto:hello@getsenn.dev">hello@getsenn.dev</a>')) {
     wrong(file, 'has no "Write to me" line in the footer');
