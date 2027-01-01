@@ -118,11 +118,12 @@ function systems() {
 
 function install() {
   if (!release.version) {
-    return `<p>There's no download yet, but you can build it from source. You need the .NET 11 SDK, and gcc or clang.</p>
+    return `<p>There's no download yet, but you can build it from source. You need git, gcc, libc6-dev and the <a href="https://dotnet.microsoft.com/en-us/download/dotnet/11.0">.NET 11 SDK</a>.</p>
 ${command(`git clone ${settings.repository}
 cd senn
 dotnet publish src/Checkup -c Release -r linux-x64 -o bin
-bin/senn checkup`)}`;
+install -D -m 755 bin/senn ~/.local/bin/senn`)}
+<p>If your server can't find <code>senn</code> after that, sign out and in again.</p>`;
   }
 
   if (!/^\d+\.\d+\.\d+$/.test(release.version)) {
